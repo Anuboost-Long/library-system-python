@@ -1,0 +1,21 @@
+item_id,name,item_type,author,is_available
+BK001,Pride and Prejudice,Book,Jane Austen,false
+BK002,1984,Book,George Orwell,false
+BK003,To Kill a Mockingbird,Book,Harper Lee,false
+BK004,The Great Gatsby,Book,F. Scott Fitzgerald,false
+BK005,The Hobbit,Book,J. R. R. Tolkien,false
+BK006,National Geographic: Oceans,Magazine,National Geographic,true
+BK007,The Lord of the Rings,DVD,Peter Jackson,true
+BK008,Science Weekly,Magazine,Science Weekly,true
+BK009,Little Women,Book,Louisa May Alcott,false
+BK010,The Alchemist,Book,Paulo Coelho,true
+BK011,Dune,Book,Frank Herbert,true
+BK012,The Handmaid's Tale,Book,Margaret Atwood,true
+BK013,The Martian,Book,Andy Weir,true
+BK014,Where the Crawdads Sing,Book,Delia Owens,true
+BK015,Atomic Habits,Book,James Clear,true
+BK016,Sapiens,Book,Yuval Noah Harari,true
+BK017,Educated,Book,Tara Westover,true
+BK018,Project Hail Mary,Book,Andy Weir,true
+BK019,Klara and the Sun,Book,Kazuo Ishiguro,true
+BK020,"Tomorrow, and Tomorrow, and Tomorrow",Book,Gabrielle Zevin,true

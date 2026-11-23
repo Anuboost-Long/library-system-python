@@ -3,6 +3,8 @@ from models.library_member import LibraryMember
 from models.loan import Loan
 from services.loan.loan_service import LoanService
 from services.member.member_service import MemberService
+from services.library.library_service import LibraryService
+from services.csv_repository import CsvRepository
 from ui.borrow_menu import select_member
 from ui.prompts import show_error, show_header, show_success
 
@@ -11,7 +13,10 @@ LOANS_PER_PAGE = 10
 
 
 def show_loan_list_menu(
-    loan_service: LoanService, member_service: MemberService
+    loan_service: LoanService,
+    member_service: MemberService,
+    library_service: LibraryService,
+    repository: CsvRepository,
 ) -> None:
     while True:
         show_header("Loan list")
@@ -39,7 +44,7 @@ def show_loan_list_menu(
             continue
 
         if choice == "3":
-            show_return_loans(loan_service)
+            show_return_loans(loan_service, library_service, repository)
             continue
 
         if choice == "4":
@@ -70,7 +75,11 @@ def show_overdue_loans(loan_service: LoanService) -> None:
     show_loans("Overdue items", loans)
 
 
-def show_return_loans(loan_service: LoanService) -> None:
+def show_return_loans(
+    loan_service: LoanService,
+    library_service: LibraryService,
+    repository: CsvRepository,
+) -> None:
     offset = 0
     selected_loan_ids: list[str] = []
     search_field: str | None = None
@@ -142,7 +151,10 @@ def show_return_loans(loan_service: LoanService) -> None:
         if command == "c" and selected_loan_ids:
             try:
                 returned_loans = loan_service.return_loans(selected_loan_ids)
-            except ValueError as error:
+                repository.save_loan_state(
+                    loan_service.get_all_loans(), library_service.get_all_items()
+                )
+            except (OSError, ValueError) as error:
                 show_error(str(error))
                 return
 

@@ -1,0 +1,91 @@
+import unittest
+from datetime import datetime, timedelta
+
+from models.library_item import LibraryItem
+from models.library_member import NormalMember, PremiumMember
+from models.loan import Loan
+from services.library.library_service import LibraryService
+from services.loan.loan_service import LoanService
+from services.member.member_service import MemberService
+
+
+def create_member(member_id: str, member_type=NormalMember):
+    return member_type(
+        name="Test Member",
+        dob="01/01/1990",
+        email=f"{member_id}@example.com",
+        phone="0400 000 000",
+        member_id=member_id,
+        registered_at="01/01/2026",
+    )
+
+
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.library = LibraryService()
+        self.members = MemberService()
+        self.normal_member = create_member("Tor001")
+        self.premium_member = create_member("Tor002", PremiumMember)
+        self.members.register_members([self.normal_member, self.premium_member])
+        self.library.add_items(
+            [
+                LibraryItem("BK001", "One", "Book"),
+                LibraryItem("BK002", "Two", "Book"),
+                LibraryItem("BK003", "Three", "DVD"),
+            ]
+        )
+        self.loans = LoanService(self.library, self.members)
+
+    def test_borrow_sets_availability_and_normal_member_due_date(self):
+        borrowed_at = datetime(2026, 4, 1, 9, 30)
+
+        loan = self.loans.create_loan("Tor001", "BK001", borrowed_at)
+
+        self.assertEqual(loan.due_date, borrowed_at + timedelta(days=7))
+        self.assertFalse(self.library.get_item("BK001").is_available)
+        self.assertEqual(self.loans.available_item_slots("Tor001"), 4)
+
+    def test_premium_member_has_fourteen_day_loan(self):
+        borrowed_at = datetime(2026, 4, 1, 9, 30)
+
+        loan = self.loans.create_loan("Tor002", "BK001", borrowed_at)
+
+        self.assertEqual(loan.due_date, borrowed_at + timedelta(days=14))
+
+    def test_cannot_borrow_an_active_or_duplicate_item(self):
+        self.loans.create_loan("Tor001", "BK001", datetime(2026, 4, 1))
+
+        with self.assertRaisesRegex(ValueError, "Item is not available"):
+            self.loans.create_loan("Tor002", "BK001", datetime(2026, 4, 2))
+
+        with self.assertRaisesRegex(ValueError, "Choose each item only once"):
+            self.loans.create_loans("Tor002", ["BK002", "BK002"])
+
+    def test_return_makes_item_available_and_rejects_second_return(self):
+        loan = self.loans.create_loan("Tor001", "BK001", datetime(2026, 4, 1))
+
+        returned_loan = self.loans.return_loan(loan)
+
+        self.assertIsNotNone(returned_loan.return_date)
+        self.assertTrue(self.library.get_item("BK001").is_available)
+        with self.assertRaisesRegex(ValueError, "already been returned"):
+            self.loans.return_loan(loan)
+
+    def test_historical_duplicate_active_item_is_rejected(self):
+        first = Loan(
+            "LN001", "Tor001", "BK001", datetime(2026, 1, 1), datetime(2026, 1, 8)
+        )
+        duplicate = Loan(
+            "LN002", "Tor002", "BK001", datetime(2026, 1, 2), datetime(2026, 1, 9)
+        )
+        self.loans.add_loans([first])
+
+        with self.assertRaisesRegex(ValueError, "active loan"):
+            self.loans.add_loans([duplicate])
+
+    def test_duplicate_member_and_item_ids_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Member already exists"):
+            self.members.register(create_member("Tor001"))
+
+        with self.assertRaisesRegex(ValueError, "Item already exists"):
+            self.library.add_item(LibraryItem("BK001", "Duplicate", "Book"))

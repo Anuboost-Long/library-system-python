@@ -3,6 +3,7 @@ from datetime import date
 from constants.theme import GREEN, RESET
 from models.library_member import LibraryMember, NormalMember, PremiumMember
 from services.member.member_service import MemberService
+from services.csv_repository import CsvRepository
 from ui.prompts import ask, show_error, show_header, show_success
 from utils.check_date_valid import check_date_validity
 
@@ -55,7 +56,9 @@ def collect_member() -> LibraryMember:
             show_error(str(error))
 
 
-def show_register_menu(member_service: MemberService) -> None:
+def show_register_menu(
+    member_service: MemberService, repository: CsvRepository
+) -> None:
     while True:
         show_header("Register a member", "Enter the member details below.")
         print("[Enter] Register member")
@@ -72,7 +75,8 @@ def show_register_menu(member_service: MemberService) -> None:
 
         try:
             member_service.register(collect_member())
-        except ValueError as error:
+            repository.save_members(member_service.get_all_members())
+        except (OSError, ValueError) as error:
             show_error(str(error))
         else:
             show_success("Member registered.")

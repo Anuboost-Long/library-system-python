@@ -58,7 +58,7 @@ class LoanService:
 
         for library_item in library_items:
             loan = Loan(
-                loan_id=f"LN{len(self.__loans) + 1:03}",
+                loan_id=self.next_loan_id(),
                 member_id=library_member.member_id,
                 item_id=library_item.item_id,
                 borrow_date=borrow_date,
@@ -70,11 +70,45 @@ class LoanService:
 
         return loans
 
+    def next_loan_id(self) -> str:
+        number = 1
+
+        while f"LN{number:03}" in self.__loans:
+            number += 1
+
+        return f"LN{number:03}"
+
     def get_loan(self, loan_id: str) -> Loan | None:
         return self.__loans.get(loan_id)
 
     def get_all_loans(self) -> list[Loan]:
         return list(self.__loans.values())
+
+    def add_loans(self, loans: list[Loan]) -> None:
+        loan_ids = [loan.loan_id for loan in loans]
+
+        if len(loan_ids) != len(set(loan_ids)) or any(
+            loan_id in self.__loans for loan_id in loan_ids
+        ):
+            raise ValueError("Loan already exists")
+
+        active_item_ids = [
+            loan.item_id for loan in loans if loan.return_date is None
+        ]
+
+        if len(active_item_ids) != len(set(active_item_ids)) or any(
+            self.get_active_loans(item_id=item_id) for item_id in active_item_ids
+        ):
+            raise ValueError("Item already has an active loan")
+
+        for loan in loans:
+            self.resolve_member(loan.member_id)
+            self.resolve_item(loan.item_id)
+
+        self.__loans.update({loan.loan_id: loan for loan in loans})
+
+        for item_id in active_item_ids:
+            self.resolve_item(item_id).is_available = False
 
     def get_active_loans(
         self, member_id: str | None = None, item_id: str | None = None

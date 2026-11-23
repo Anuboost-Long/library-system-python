@@ -1,3 +1,8 @@
 __pycache__/
+.venv/
+.matplotlib/
 *.py[cod]
 .DS_Store
+__MACOSX/
+reports/*.png
+MIS501_Ly_K_Assessment2_Group_Code.py

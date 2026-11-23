@@ -20,22 +20,19 @@ class LibraryMember(Person):
     ):
         """Create a member with a unique member ID and registration date."""
         super().__init__(name=name, dob=dob, phone=phone, email=email)
-        self.member_id = member_id
+        self.__member_id = self.validate_member_id(member_id)
         self.registered_at = registered_at
 
     @property
     def member_id(self):
         return self.__member_id
 
-    @member_id.setter
-    def member_id(self, value):
-        if hasattr(self, "_LibraryMember__member_id"):
-            raise AttributeError("Member ID cannot be changed")
-
+    @staticmethod
+    def validate_member_id(value: str) -> str:
         if not isinstance(value, str) or not value.strip().startswith("Tor"):
             raise ValueError("Invalid Member Id")
 
-        self.__member_id = value.strip()
+        return value.strip()
 
     @property
     def registered_at(self):

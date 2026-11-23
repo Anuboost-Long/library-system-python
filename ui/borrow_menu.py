@@ -3,6 +3,7 @@ from models.library_member import LibraryMember
 from services.library.library_service import LibraryService
 from services.loan.loan_service import LoanService
 from services.member.member_service import MemberService
+from services.csv_repository import CsvRepository
 from ui.prompts import show_error, show_header, show_success
 
 
@@ -13,6 +14,7 @@ def show_borrow_menu(
     loan_service: LoanService,
     member_service: MemberService,
     library_service: LibraryService,
+    repository: CsvRepository,
 ) -> None:
     member = select_member(member_service)
 
@@ -26,7 +28,10 @@ def show_borrow_menu(
 
     try:
         loans = loan_service.create_loans(member.member_id, item_ids)
-    except ValueError as error:
+        repository.save_loan_state(
+            loan_service.get_all_loans(), library_service.get_all_items()
+        )
+    except (OSError, ValueError) as error:
         show_error(str(error))
         return
 

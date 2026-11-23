@@ -1,6 +1,7 @@
 from constants.theme import GREEN, RESET
 from models.library_item import LibraryItem
 from services.library.library_service import LibraryService
+from services.csv_repository import CsvRepository
 from ui.prompts import ask, show_error, show_header, show_success
 
 
@@ -22,7 +23,7 @@ def collect_item() -> LibraryItem:
             show_error(str(error))
 
 
-def show_add_item_menu(library_service: LibraryService) -> None:
+def show_add_item_menu(library_service: LibraryService, repository: CsvRepository) -> None:
     while True:
         show_header("Add an item", "Enter the item details below.")
         print("[Enter] Add item")
@@ -39,7 +40,8 @@ def show_add_item_menu(library_service: LibraryService) -> None:
 
         try:
             library_service.add_item(collect_item())
-        except ValueError as error:
+            repository.save_items(library_service.get_all_items())
+        except (OSError, ValueError) as error:
             show_error(str(error))
         else:
             show_success("Item added.")
