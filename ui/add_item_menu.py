@@ -25,10 +25,11 @@ def collect_item() -> LibraryItem | None:
     while index < len(fields):
         label, hint = fields[index]
         initial_value = values[index] if index < len(values) else ""
+        allow_previous = index > 0
         value = ask(
             label,
-            f"{hint}  [← Previous field]".strip(),
-            allow_previous=True,
+            f"{hint}  [← Previous field]".strip() if allow_previous else hint,
+            allow_previous=allow_previous,
             initial_value=initial_value,
         )
 

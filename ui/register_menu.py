@@ -38,11 +38,18 @@ def collect_member() -> LibraryMember | None:
 
     while index < len(fields):
         label, hint = fields[index]
-        hint = f"{hint}  [← Previous field]".strip()
+        allow_previous = index > 0
+        if allow_previous:
+            hint = f"{hint}  [← Previous field]".strip()
         # Keep accepted values in the input buffer when revisiting a field,
         # matching a form where users edit the prior value rather than retype.
         initial_value = values[index] if index < len(values) else ""
-        value = ask(label, hint, allow_previous=True, initial_value=initial_value)
+        value = ask(
+            label,
+            hint,
+            allow_previous=allow_previous,
+            initial_value=initial_value,
+        )
 
         if value is None:
             # Moving back changes only the current position; earlier accepted

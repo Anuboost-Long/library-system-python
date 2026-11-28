@@ -98,7 +98,13 @@ def ask(
 
     print(f"{GREEN}>{RESET} ", end="", flush=True)
 
-    if not allow_previous or not sys.stdin.isatty():
+    if not allow_previous:
+        return input().strip()
+
+    if msvcrt is not None:
+        return read_windows_form_value(initial_value)
+
+    if not sys.stdin.isatty():
         return input().strip()
 
     return read_form_value(initial_value)
@@ -107,7 +113,7 @@ def ask(
 def read_form_value(initial_value: str) -> str | None:
     """Read a form value while interpreting Left Arrow as previous-field navigation."""
     if termios is None or tty is None:
-        return read_windows_form_value(initial_value)
+        return input().strip()
 
     file_descriptor = sys.stdin.fileno()
     previous_settings = termios.tcgetattr(file_descriptor)
