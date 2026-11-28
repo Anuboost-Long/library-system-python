@@ -19,6 +19,7 @@ def show_start_menu() -> int:
             ("5", "Show All Items"),
             ("6", "Loan List"),
             ("7", "CSV Analytics Report"),
+            ("8", "Filter / Search"),
         ]
 
         show_lines(
@@ -28,7 +29,7 @@ def show_start_menu() -> int:
 
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip()
 
-        if choice in ("0", "1", "2", "3", "4", "5", "6", "7"):
+        if choice in ("0", "1", "2", "3", "4", "5", "6", "7", "8"):
             return int(choice)
 
         print(f"\n{RED}Error: Invalid option. Please try again.{RESET}")

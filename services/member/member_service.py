@@ -7,10 +7,7 @@ class MemberService:
         self.__members: dict[str, LibraryMember] = {}
 
     def register(self, member: LibraryMember) -> None:
-        if member.member_id in self.__members:
-            raise ValueError("Member already exists")
-
-        self.__members[member.member_id] = member
+        self.register_members([member])
 
     def register_members(self, members: list[LibraryMember]) -> None:
         member_ids = [member.member_id for member in members]

@@ -151,3 +151,37 @@ class ServiceTests(unittest.TestCase):
             )
 
         self.assertEqual(self.loans.next_loan_id(), "LN1000")
+
+    def test_filter_items_by_type_ignores_case(self):
+        self.assertEqual(
+            [item.item_id for item in self.library.filter_items(item_type="bOoK")],
+            ["BK001", "BK002"],
+        )
+
+    def test_filter_items_by_keyword_matches_title_and_author(self):
+        self.library.add_item(
+            LibraryItem("BK004", "The Hobbit", "Book", "J.R.R. Tolkien")
+        )
+
+        self.assertEqual(
+            [item.item_id for item in self.library.filter_items(keyword="TOLKIEN")],
+            ["BK004"],
+        )
+        self.assertEqual(
+            [item.item_id for item in self.library.filter_items(keyword="hobbit")],
+            ["BK004"],
+        )
+
+    def test_get_loans_for_member_includes_active_and_returned_loans(self):
+        returned_loan = self.loans.create_loan("Tor001", "BK001", datetime(2026, 1, 1))
+        self.loans.return_loan(returned_loan)
+        active_loan = self.loans.create_loan("Tor001", "BK002", datetime(2026, 1, 2))
+
+        self.assertEqual(
+            self.loans.get_loans_for_member("Tor001"),
+            [returned_loan, active_loan],
+        )
+
+    def test_get_loans_for_unknown_member_raises_an_error(self):
+        with self.assertRaisesRegex(ValueError, "Member not found"):
+            self.loans.get_loans_for_member("Tor999")

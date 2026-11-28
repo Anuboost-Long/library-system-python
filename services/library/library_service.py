@@ -3,14 +3,13 @@ from utils.identifiers import normalize_identifier
 
 
 class LibraryService:
+    ITEM_TYPES = ("Book", "Magazine", "DVD")
+
     def __init__(self):
         self.__items: dict[str, LibraryItem] = {}
 
     def add_item(self, item: LibraryItem) -> None:
-        if item.item_id in self.__items:
-            raise ValueError("Item already exists")
-
-        self.__items[item.item_id] = item
+        self.add_items([item])
 
     def add_items(self, items: list[LibraryItem]) -> None:
         """Add a batch of items after confirming every ID is unique."""
@@ -33,6 +32,41 @@ class LibraryService:
 
     def get_all_items(self) -> list[LibraryItem]:
         return list(self.__items.values())
+
+    def filter_items(
+        self, item_type: str | None = None, keyword: str | None = None
+    ) -> list[LibraryItem]:
+        """Return items matching an optional type and title or author keyword."""
+        if item_type is not None:
+            item_type = self.normalize_item_type(item_type)
+
+        if keyword is not None:
+            if not isinstance(keyword, str) or not keyword.strip():
+                raise ValueError("Keyword cannot be empty")
+            keyword = keyword.strip().casefold()
+
+        return [
+            item
+            for item in self.__items.values()
+            if (item_type is None or item.item_type.casefold() == item_type.casefold())
+            and (
+                keyword is None
+                or keyword in item.name.casefold()
+                or keyword in (item.author or "").casefold()
+            )
+        ]
+
+    @classmethod
+    def normalize_item_type(cls, value: str) -> str:
+        """Return a supported item type with consistent casing."""
+        if not isinstance(value, str):
+            raise ValueError("Item type must be Book, Magazine, or DVD")
+
+        for item_type in cls.ITEM_TYPES:
+            if item_type.casefold() == value.strip().casefold():
+                return item_type
+
+        raise ValueError("Item type must be Book, Magazine, or DVD")
 
     def get_items(self, offset: int, limit: int) -> list[LibraryItem]:
         """Return one insertion-ordered page of library items."""

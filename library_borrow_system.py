@@ -245,8 +245,17 @@ class MemberService:
     def get_all_members(self) -> list[LibraryMember]:
         return list(self.members.values())
 
+    def get_members(self, offset: int, limit: int) -> list[LibraryMember]:
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("Offset must be a non-negative integer")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("Limit must be a positive integer")
+        return list(self.members.values())[offset : offset + limit]
+
 
 class LibraryService:
+    ITEM_TYPES = ("Book", "Magazine", "DVD")
+
     def __init__(self):
         self.items: dict[str, LibraryItem] = {}
 
@@ -267,6 +276,38 @@ class LibraryService:
 
     def get_all_items(self) -> list[LibraryItem]:
         return list(self.items.values())
+
+    def filter_items(self, item_type: str | None = None, keyword: str | None = None) -> list[LibraryItem]:
+        """Return items matching an optional type and title or author keyword."""
+        if item_type is not None:
+            item_type = self.normalize_item_type(item_type)
+        if keyword is not None:
+            if not isinstance(keyword, str) or not keyword.strip():
+                raise ValueError("Keyword cannot be empty")
+            keyword = keyword.strip().casefold()
+        return [
+            item
+            for item in self.items.values()
+            if (item_type is None or item.item_type.casefold() == item_type.casefold())
+            and (keyword is None or keyword in item.name.casefold() or keyword in (item.author or "").casefold())
+        ]
+
+    @classmethod
+    def normalize_item_type(cls, value: str) -> str:
+        """Return a supported item type with consistent casing."""
+        if not isinstance(value, str):
+            raise ValueError("Item type must be Book, Magazine, or DVD")
+        for item_type in cls.ITEM_TYPES:
+            if item_type.casefold() == value.strip().casefold():
+                return item_type
+        raise ValueError("Item type must be Book, Magazine, or DVD")
+
+    def get_items(self, offset: int, limit: int) -> list[LibraryItem]:
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("Offset must be a non-negative integer")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("Limit must be a positive integer")
+        return list(self.items.values())[offset : offset + limit]
 
 
 class LoanService:
@@ -365,7 +406,12 @@ class LoanService:
         return [loan for loan in self.get_active_loans() if loan.is_overdue()]
 
     def get_loans_for_member(self, member: LibraryMember | str) -> list[Loan]:
-        return [loan for loan in self.loans.values() if loan.member_id == self.resolve_member(member).member_id]
+        library_member = self.resolve_member(member)
+        return [
+            loan
+            for loan in self.loans.values()
+            if loan.member_id == library_member.member_id
+        ]
 
     def available_item_slots(self, member: LibraryMember | str) -> int:
         member_id = self.resolve_member(member).member_id
@@ -668,6 +714,31 @@ def show_report() -> None:
     acknowledge()
 
 
+def show_filter_menu(library: LibraryService, loans: LoanService) -> None:
+    """Show the item and loan filter options."""
+    while True:
+        clear_screen()
+        print("\nFilter / search\n===============\n1. Loans for a member\n2. Items by type\n3. Search items by keyword\n0. Back")
+        choice = prompt("Select an option")
+        if choice == "0":
+            return
+        try:
+            if choice == "1":
+                show_records("Loans for member", loans.get_loans_for_member(prompt("Member ID")), lambda loan: loan.describe())
+            elif choice == "2":
+                item_type = prompt("Item type (Book, Magazine, or DVD)")
+                show_records(f"Items · {library.normalize_item_type(item_type)}", library.filter_items(item_type=item_type), lambda item: item.describe())
+            elif choice == "3":
+                keyword = prompt("Keyword")
+                show_records(f'Items matching "{keyword}"', library.filter_items(keyword=keyword), lambda item: item.describe())
+            else:
+                print("Error: Choose 1, 2, 3, or 0.")
+                acknowledge()
+        except ValueError as error:
+            print(f"Error: {error}")
+            acknowledge()
+
+
 def main() -> None:
     library, members = LibraryService(), MemberService()
     loans = LoanService(library, members)
@@ -679,7 +750,7 @@ def main() -> None:
         return
     while True:
         clear_screen()
-        print("\nLibrary Management System\n1. Borrow items\n2. Register member\n3. Show members\n4. Add item\n5. Show items\n6. Show loans\n7. Return loans\n8. Overdue loans\n9. CSV analytics report\n0. Quit")
+        print("\nLibrary Management System\n1. Borrow items\n2. Register member\n3. Show members\n4. Add item\n5. Show items\n6. Show loans\n7. Return loans\n8. Overdue loans\n9. CSV analytics report\n10. Filter / search\n0. Quit")
         choice = prompt("Select an option")
         try:
             if choice == "0":
@@ -703,6 +774,8 @@ def main() -> None:
                 show_records("Overdue loans", loans.get_overdue_loans(), lambda loan: loan.describe())
             elif choice == "9":
                 show_report()
+            elif choice == "10":
+                show_filter_menu(library, loans)
             else:
                 print("Choose an option from the menu.")
                 acknowledge()
@@ -758,6 +831,61 @@ class ServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Item already exists"):
             self.library.add_item(LibraryItem("BK001", "Duplicate", "Book"))
 
+    def test_identifier_variants_use_one_canonical_id(self):
+        member = make_member("Tor-00001")
+        item = LibraryItem("BK-01", "Variant", "Book")
+        loan = Loan(
+            "LN-1", "Tor-01", "BK-00001", datetime(2026, 1, 1), datetime(2026, 1, 8)
+        )
+
+        self.assertEqual(member.member_id, "Tor001")
+        self.assertEqual(item.item_id, "BK001")
+        self.assertEqual((loan.loan_id, loan.member_id, loan.item_id), ("LN001", "Tor001", "BK001"))
+        self.assertEqual(make_member("Tor1000").member_id, "Tor1000")
+        self.assertEqual(LibraryItem("BK1000", "Large", "Book").item_id, "BK1000")
+        self.assertEqual(self.members.get_member("Tor-1"), self.members.get_member("Tor001"))
+        self.assertEqual(self.library.get_item("BK-0001").item_id, "BK001")
+
+        with self.assertRaisesRegex(ValueError, "Member already exists"):
+            self.members.register(member)
+
+    def test_loan_ids_continue_after_999(self):
+        loans = [
+            Loan(
+                f"LN{number:03}",
+                "Tor001",
+                "BK001",
+                datetime(2026, 1, 1),
+                datetime(2026, 1, 8),
+                datetime(2026, 1, 5),
+            )
+            for number in range(1, 1000)
+        ]
+        self.loans.add_loans(loans)
+
+        self.assertEqual(self.loans.next_loan_id(), "LN1000")
+
+    def test_filter_items_by_type_ignores_case(self):
+        self.assertEqual(
+            [item.item_id for item in self.library.filter_items(item_type="bOoK")],
+            ["BK001", "BK002"],
+        )
+
+    def test_filter_items_by_keyword_matches_title_and_author(self):
+        self.library.add_item(LibraryItem("BK004", "The Hobbit", "Book", "J.R.R. Tolkien"))
+        self.assertEqual([item.item_id for item in self.library.filter_items(keyword="TOLKIEN")], ["BK004"])
+        self.assertEqual([item.item_id for item in self.library.filter_items(keyword="hobbit")], ["BK004"])
+
+    def test_get_loans_for_member_includes_active_and_returned_loans(self):
+        returned_loan = self.loans.create_loan("Tor001", "BK001", datetime(2026, 1, 1))
+        self.loans.return_loan(returned_loan)
+        active_loan = self.loans.create_loan("Tor001", "BK002", datetime(2026, 1, 2))
+        self.assertEqual(self.loans.get_loans_for_member("Tor001"), [returned_loan, active_loan])
+
+    def test_get_loans_for_unknown_member_raises_an_error(self):
+        with self.assertRaisesRegex(ValueError, "Member not found"):
+            self.loans.get_loans_for_member("Tor999")
+
 
 class CsvPersistenceTests(unittest.TestCase):
     def setUp(self):
@@ -811,6 +939,60 @@ class CsvPersistenceTests(unittest.TestCase):
         self.assertIsNotNone(reloaded_members.get_member("Tor001"))
         self.assertTrue(reloaded_library.get_item("BK001").is_available)
         self.assertIsNotNone(reloaded_loans.get_loan("LN001").return_date)
+
+    def test_legacy_identifier_variants_load_as_matching_relationships(self):
+        self.write_csv(
+            "members.csv",
+            FILE_HEADERS["members.csv"],
+            [
+                {
+                    "membership_type": "Normal",
+                    "name": "Test Member",
+                    "dob": "01/01/1990",
+                    "email": "member@example.com",
+                    "phone": "0400 000 000",
+                    "member_id": "Tor-00001",
+                    "registered_at": "01/01/2026",
+                }
+            ],
+        )
+        self.write_csv(
+            "items.csv",
+            FILE_HEADERS["items.csv"],
+            [
+                {
+                    "item_id": "BK-1",
+                    "name": "One",
+                    "item_type": "Book",
+                    "author": "",
+                    "is_available": "false",
+                }
+            ],
+        )
+        self.write_csv(
+            "loans.csv",
+            FILE_HEADERS["loans.csv"],
+            [
+                {
+                    "loan_id": "LN-01",
+                    "member_id": "Tor-1",
+                    "item_id": "BK-00001",
+                    "borrow_date": "01/01/2026 10:00",
+                    "due_date": "08/01/2026 10:00",
+                    "return_date": "",
+                }
+            ],
+        )
+
+        library = LibraryService()
+        members = MemberService()
+        loans = LoanService(library, members)
+        with patch(f"{__name__}.DATA_DIRECTORY", self.directory):
+            load_data(library, members, loans)
+
+        self.assertIsNotNone(members.get_member("Tor001"))
+        self.assertIsNotNone(library.get_item("BK00001"))
+        self.assertIsNotNone(loans.get_loan("LN-1"))
 
     def test_missing_file_is_explained(self):
         with patch(f"{__name__}.DATA_DIRECTORY", self.directory), self.assertRaisesRegex(DataLoadError, "Required data file is missing: items.csv"):

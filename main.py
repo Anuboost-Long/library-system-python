@@ -16,6 +16,7 @@ from ui.loan_list import show_loan_list_menu
 from services.report_service import ReportService
 from ui.report_menu import show_report_menu
 from ui.prompts import show_error
+from ui.filter_menu import show_filter_menu
 
 
 def Main():
@@ -52,6 +53,8 @@ def Main():
             )
         if option == 7:
             show_report_menu(ReportService())
+        if option == 8:
+            show_filter_menu(library_service, loan_service)
 
 
 Main()
