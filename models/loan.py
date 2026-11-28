@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from utils.identifiers import normalize_identifier
+
 
 class Loan:
     def __init__(
@@ -11,9 +13,9 @@ class Loan:
         due_date: datetime,
         return_date: datetime | None = None,
     ):
-        self.__loan_id = self.validate_id("Loan ID", loan_id)
-        self.__member_id = self.validate_id("Member ID", member_id)
-        self.__item_id = self.validate_id("Item ID", item_id)
+        self.__loan_id = normalize_identifier("Loan ID", "LN", loan_id)
+        self.__member_id = normalize_identifier("Member ID", "Tor", member_id)
+        self.__item_id = normalize_identifier("Item ID", "BK", item_id)
         self.borrow_date = self.validate_date("Borrow date", borrow_date)
         self.due_date = self.validate_date("Due date", due_date)
         self.return_date = self.validate_optional_date(return_date)
@@ -41,13 +43,6 @@ class Loan:
     @property
     def item_id(self) -> str:
         return self.__item_id
-
-    @staticmethod
-    def validate_id(label: str, value: str) -> str:
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{label} cannot be empty")
-
-        return value.strip()
 
     @staticmethod
     def validate_date(label: str, value: datetime) -> datetime:

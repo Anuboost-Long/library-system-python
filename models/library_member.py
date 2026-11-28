@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from models.person import Person
 from utils.check_date_valid import check_date_validity
+from utils.identifiers import normalize_identifier
 
 
 class LibraryMember(Person):
@@ -31,10 +32,7 @@ class LibraryMember(Person):
 
     @staticmethod
     def validate_member_id(value: str) -> str:
-        if not isinstance(value, str) or not value.strip().startswith("Tor"):
-            raise ValueError("Invalid Member Id")
-
-        return value.strip()
+        return normalize_identifier("Member ID", "Tor", value)
 
     @property
     def registered_at(self):

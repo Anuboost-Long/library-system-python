@@ -1,4 +1,5 @@
 from models.library_item import LibraryItem
+from utils.identifiers import normalize_identifier
 
 
 class LibraryService:
@@ -25,7 +26,10 @@ class LibraryService:
         self.__items.update({item.item_id: item for item in items})
 
     def get_item(self, item_id: str) -> LibraryItem | None:
-        return self.__items.get(item_id)
+        try:
+            return self.__items.get(normalize_identifier("Item ID", "BK", item_id))
+        except ValueError:
+            return None
 
     def get_all_items(self) -> list[LibraryItem]:
         return list(self.__items.values())

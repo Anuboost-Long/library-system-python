@@ -1,4 +1,5 @@
 from constants.theme import BLUE, GREEN, RED, RESET
+from utils.identifiers import normalize_identifier
 
 
 class LibraryItem:
@@ -10,7 +11,7 @@ class LibraryItem:
         author: str | None = None,
         is_available: bool = True,
     ):
-        self.__item_id = self.validate_value("Item ID", item_id)
+        self.__item_id = normalize_identifier("Item ID", "BK", item_id)
         self.name = self.validate_value("Name", name)
         self.item_type = self.validate_value("Item type", item_type)
         self.author = self.validate_optional_value(author)

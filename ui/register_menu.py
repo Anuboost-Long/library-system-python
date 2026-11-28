@@ -6,6 +6,7 @@ from services.member.member_service import MemberService
 from services.csv_repository import CsvRepository
 from ui.prompts import ask, show_error, show_header, show_success
 from utils.check_date_valid import check_date_validity
+from utils.identifiers import normalize_identifier
 
 
 def validate_member_input(index: int, value: str) -> str | None:
@@ -17,8 +18,11 @@ def validate_member_input(index: int, value: str) -> str | None:
         return "Enter a valid email address."
     if index == 3 and not value:
         return "Phone cannot be empty."
-    if index == 4 and not value.startswith("Tor"):
-        return "Member ID must start with Tor."
+    if index == 4:
+        try:
+            normalize_identifier("Member ID", "Tor", value)
+        except ValueError:
+            return "Enter a member ID such as Tor001."
     if index == 5 and value not in ("1", "2"):
         return "Choose 1 for Normal or 2 for Premium."
     return None

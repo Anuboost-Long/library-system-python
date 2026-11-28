@@ -119,6 +119,75 @@ class CsvPersistenceTests(unittest.TestCase):
         self.assertTrue(reloaded_library.get_item("BK001").is_available)
         self.assertIsNotNone(reloaded_loans.get_loan("LN001").return_date)
 
+    def test_legacy_identifier_variants_load_as_matching_relationships(self):
+        self.write_csv(
+            "members.csv",
+            [
+                "membership_type",
+                "name",
+                "dob",
+                "email",
+                "phone",
+                "member_id",
+                "registered_at",
+            ],
+            [
+                {
+                    "membership_type": "Normal",
+                    "name": "Test Member",
+                    "dob": "01/01/1990",
+                    "email": "member@example.com",
+                    "phone": "0400 000 000",
+                    "member_id": "Tor-00001",
+                    "registered_at": "01/01/2026",
+                }
+            ],
+        )
+        self.write_csv(
+            "items.csv",
+            ["item_id", "name", "item_type", "author", "is_available"],
+            [
+                {
+                    "item_id": "BK-1",
+                    "name": "One",
+                    "item_type": "Book",
+                    "author": "",
+                    "is_available": "false",
+                }
+            ],
+        )
+        self.write_csv(
+            "loans.csv",
+            [
+                "loan_id",
+                "member_id",
+                "item_id",
+                "borrow_date",
+                "due_date",
+                "return_date",
+            ],
+            [
+                {
+                    "loan_id": "LN-01",
+                    "member_id": "Tor-1",
+                    "item_id": "BK-00001",
+                    "borrow_date": "01/01/2026 10:00",
+                    "due_date": "08/01/2026 10:00",
+                    "return_date": "",
+                }
+            ],
+        )
+
+        library = LibraryService()
+        members = MemberService()
+        loans = LoanService(library, members)
+        with patch("services.data_loader.DATA_DIRECTORY", self.directory):
+            load_data(library, members, loans)
+
+        self.assertIsNotNone(members.get_member("Tor001"))
+        self.assertIsNotNone(library.get_item("BK00001"))
+        self.assertIsNotNone(loans.get_loan("LN-1"))
+
     def test_missing_file_is_explained(self):
         with patch("services.data_loader.DATA_DIRECTORY", self.directory):
             with self.assertRaisesRegex(DataLoadError, "Required data file is missing: items.csv"):

@@ -1,4 +1,5 @@
 from models.library_member import LibraryMember
+from utils.identifiers import normalize_identifier
 
 
 class MemberService:
@@ -24,7 +25,12 @@ class MemberService:
         self.__members.update({member.member_id: member for member in members})
 
     def get_member(self, member_id: str) -> LibraryMember | None:
-        return self.__members.get(member_id)
+        try:
+            return self.__members.get(
+                normalize_identifier("Member ID", "Tor", member_id)
+            )
+        except ValueError:
+            return None
 
     def get_all_members(self) -> list[LibraryMember]:
         return list(self.__members.values())

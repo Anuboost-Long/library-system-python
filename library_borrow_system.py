@@ -38,6 +38,18 @@ def check_date_validity(value: str, max_date: date | None = None) -> bool:
     return max_date is None or parsed <= max_date
 
 
+def normalize_identifier(label: str, prefix: str, value: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"Invalid {label}")
+
+    match = re.fullmatch(rf"{re.escape(prefix)}-?(\d+)", value.strip())
+
+    if match is None or int(match.group(1)) < 1:
+        raise ValueError(f"Invalid {label}")
+
+    return f"{prefix}{int(match.group(1)):03}"
+
+
 class Person:
     def __init__(self, name: str, dob: str, email: str, phone: str):
         if not isinstance(name, str) or not name.strip():
@@ -58,9 +70,7 @@ class Person:
 class LibraryMember(Person):
     def __init__(self, name: str, dob: str, email: str, phone: str, member_id: str, registered_at: str):
         super().__init__(name, dob, email, phone)
-        if not isinstance(member_id, str) or not member_id.strip().startswith("Tor"):
-            raise ValueError("Invalid Member Id")
-        self._member_id = member_id.strip()
+        self._member_id = normalize_identifier("Member ID", "Tor", member_id)
         # Assign through the setter so construction and future updates use the
         # same registration-date validation rule.
         self.registered_at = registered_at
@@ -120,7 +130,8 @@ class PremiumMember(LibraryMember):
 
 class LibraryItem:
     def __init__(self, item_id: str, name: str, item_type: str, author: str | None = None, is_available: bool = True):
-        self._item_id, self.name, self.item_type = self.required("Item ID", item_id), self.required("Name", name), self.required("Item type", item_type)
+        self._item_id = normalize_identifier("Item ID", "BK", item_id)
+        self.name, self.item_type = self.required("Name", name), self.required("Item type", item_type)
         if author is not None and not isinstance(author, str):
             raise ValueError("Author must be a string")
         # CSV values are converted before this point so objects never carry
@@ -160,7 +171,9 @@ class LibraryItem:
 
 class Loan:
     def __init__(self, loan_id: str, member_id: str, item_id: str, borrow_date: datetime, due_date: datetime, return_date: datetime | None = None):
-        self._loan_id, self._member_id, self._item_id = LibraryItem.required("Loan ID", loan_id), LibraryItem.required("Member ID", member_id), LibraryItem.required("Item ID", item_id)
+        self._loan_id = normalize_identifier("Loan ID", "LN", loan_id)
+        self._member_id = normalize_identifier("Member ID", "Tor", member_id)
+        self._item_id = normalize_identifier("Item ID", "BK", item_id)
         if not isinstance(borrow_date, datetime) or not isinstance(due_date, datetime):
             raise ValueError("Loan dates must be timestamps")
         if due_date < borrow_date:
@@ -224,7 +237,10 @@ class MemberService:
         self.members.update({member.member_id: member for member in members})
 
     def get_member(self, member_id: str) -> LibraryMember | None:
-        return self.members.get(member_id)
+        try:
+            return self.members.get(normalize_identifier("Member ID", "Tor", member_id))
+        except ValueError:
+            return None
 
     def get_all_members(self) -> list[LibraryMember]:
         return list(self.members.values())
@@ -244,7 +260,10 @@ class LibraryService:
         self.items.update({item.item_id: item for item in items})
 
     def get_item(self, item_id: str) -> LibraryItem | None:
-        return self.items.get(item_id)
+        try:
+            return self.items.get(normalize_identifier("Item ID", "BK", item_id))
+        except ValueError:
+            return None
 
     def get_all_items(self) -> list[LibraryItem]:
         return list(self.items.values())
@@ -324,12 +343,22 @@ class LoanService:
             self.resolve_item(item_id).is_available = False
 
     def get_loan(self, loan_id: str) -> Loan | None:
-        return self.loans.get(loan_id)
+        try:
+            return self.loans.get(normalize_identifier("Loan ID", "LN", loan_id))
+        except ValueError:
+            return None
 
     def get_all_loans(self) -> list[Loan]:
         return list(self.loans.values())
 
     def get_active_loans(self, member_id: str | None = None, item_id: str | None = None) -> list[Loan]:
+        try:
+            if member_id is not None:
+                member_id = normalize_identifier("Member ID", "Tor", member_id)
+            if item_id is not None:
+                item_id = normalize_identifier("Item ID", "BK", item_id)
+        except ValueError:
+            return []
         return [loan for loan in self.loans.values() if loan.return_date is None and (member_id is None or loan.member_id == member_id) and (item_id is None or loan.item_id == item_id)]
 
     def get_overdue_loans(self) -> list[Loan]:
@@ -820,8 +849,8 @@ class ReportServiceTests(unittest.TestCase):
     def test_pandas_counts_and_chart_are_created(self):
         directory = Path(tempfile.mkdtemp())
         repository = CsvRepository(directory)
-        repository.save_items([LibraryItem("BK001", "Book One", "Book", "Author"), LibraryItem("DV001", "Film One", "DVD", "Director")])
-        repository.save_loans([Loan("LN001", "Tor001", "BK001", datetime(2026, 1, 1, 10), datetime(2026, 1, 8, 10)), Loan("LN002", "Tor001", "BK001", datetime(2026, 1, 10, 10), datetime(2026, 1, 17, 10), datetime(2026, 1, 15, 10)), Loan("LN003", "Tor002", "DV001", datetime(2026, 2, 1, 10), datetime(2026, 2, 8, 10))])
+        repository.save_items([LibraryItem("BK001", "Book One", "Book", "Author"), LibraryItem("BK002", "Film One", "DVD", "Director")])
+        repository.save_loans([Loan("LN001", "Tor001", "BK001", datetime(2026, 1, 1, 10), datetime(2026, 1, 8, 10)), Loan("LN002", "Tor001", "BK001", datetime(2026, 1, 10, 10), datetime(2026, 1, 17, 10), datetime(2026, 1, 15, 10)), Loan("LN003", "Tor002", "BK002", datetime(2026, 2, 1, 10), datetime(2026, 2, 8, 10))])
         summary, chart_path = report_summary(directory, directory / "reports")
         self.assertEqual(summary["Loans per category"].to_dict(), {"Book": 2, "DVD": 1})
         self.assertEqual(summary["Loan status"].to_dict(), {"Active": 2, "Returned": 1})

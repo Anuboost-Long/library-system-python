@@ -89,3 +89,65 @@ class ServiceTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Item already exists"):
             self.library.add_item(LibraryItem("BK001", "Duplicate", "Book"))
+
+    def test_identifier_variants_use_one_canonical_id(self):
+        member = create_member("Tor-00001")
+        item = LibraryItem("BK-01", "Variant", "Book")
+        loan = Loan(
+            "LN-1", "Tor-01", "BK-00001", datetime(2026, 1, 1), datetime(2026, 1, 8)
+        )
+
+        self.assertEqual(member.member_id, "Tor001")
+        self.assertEqual(item.item_id, "BK001")
+        self.assertEqual(loan.loan_id, "LN001")
+        self.assertEqual(loan.member_id, "Tor001")
+        self.assertEqual(loan.item_id, "BK001")
+        self.assertEqual(create_member("Tor1000").member_id, "Tor1000")
+        self.assertEqual(LibraryItem("BK1000", "Large", "Book").item_id, "BK1000")
+        self.assertEqual(
+            Loan(
+                "LN1000",
+                "Tor1000",
+                "BK1000",
+                datetime(2026, 1, 1),
+                datetime(2026, 1, 8),
+            ).loan_id,
+            "LN1000",
+        )
+        self.assertEqual(self.members.get_member("Tor-1"), self.normal_member)
+        self.assertEqual(self.library.get_item("BK-0001").item_id, "BK001")
+
+        with self.assertRaisesRegex(ValueError, "Member already exists"):
+            self.members.register(member)
+
+    def test_loan_ids_continue_after_999(self):
+        self.loans.add_loans(
+            [
+                Loan(
+                    "LN999",
+                    "Tor001",
+                    "BK001",
+                    datetime(2026, 1, 1),
+                    datetime(2026, 1, 8),
+                    datetime(2026, 1, 5),
+                )
+            ]
+        )
+
+        self.assertEqual(self.loans.next_loan_id(), "LN001")
+
+        for number in range(1, 999):
+            self.loans.add_loans(
+                [
+                    Loan(
+                        f"LN{number:03}",
+                        "Tor001",
+                        "BK001",
+                        datetime(2026, 1, 1),
+                        datetime(2026, 1, 8),
+                        datetime(2026, 1, 5),
+                    )
+                ]
+            )
+
+        self.assertEqual(self.loans.next_loan_id(), "LN1000")

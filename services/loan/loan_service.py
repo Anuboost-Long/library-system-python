@@ -5,6 +5,7 @@ from models.library_member import LibraryMember
 from models.loan import Loan
 from services.library.library_service import LibraryService
 from services.member.member_service import MemberService
+from utils.identifiers import normalize_identifier
 
 
 class LoanService:
@@ -85,7 +86,10 @@ class LoanService:
         return f"LN{number:03}"
 
     def get_loan(self, loan_id: str) -> Loan | None:
-        return self.__loans.get(loan_id)
+        try:
+            return self.__loans.get(normalize_identifier("Loan ID", "LN", loan_id))
+        except ValueError:
+            return None
 
     def get_all_loans(self) -> list[Loan]:
         return list(self.__loans.values())
@@ -123,6 +127,15 @@ class LoanService:
     def get_active_loans(
         self, member_id: str | None = None, item_id: str | None = None
     ) -> list[Loan]:
+        try:
+            if member_id is not None:
+                member_id = normalize_identifier("Member ID", "Tor", member_id)
+
+            if item_id is not None:
+                item_id = normalize_identifier("Item ID", "BK", item_id)
+        except ValueError:
+            return []
+
         return [
             loan
             for loan in self.__loans.values()
