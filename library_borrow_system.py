@@ -26,6 +26,7 @@ FILE_HEADERS = {
 
 
 def check_date_validity(value: str, max_date: date | None = None) -> bool:
+    """Return whether a date uses the required format and upper bound."""
     parts = value.split("/")
     # Enforce the displayed DD/MM/YYYY format before converting it; date()
     # alone would accept values such as 1/1/2026 that the UI does not accept.
@@ -39,6 +40,7 @@ def check_date_validity(value: str, max_date: date | None = None) -> bool:
 
 
 def normalize_identifier(label: str, prefix: str, value: str) -> str:
+    """Return one canonical identifier for a supported prefix and number."""
     if not isinstance(value, str):
         raise ValueError(f"Invalid {label}")
 
@@ -51,6 +53,7 @@ def normalize_identifier(label: str, prefix: str, value: str) -> str:
 
 
 class Person:
+    """Store validated personal contact details."""
     def __init__(self, name: str, dob: str, email: str, phone: str):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Name cannot be empty")
@@ -68,6 +71,7 @@ class Person:
 
 
 class LibraryMember(Person):
+    """Represent a library member with borrowing rules."""
     def __init__(self, name: str, dob: str, email: str, phone: str, member_id: str, registered_at: str):
         super().__init__(name, dob, email, phone)
         self._member_id = normalize_identifier("Member ID", "Tor", member_id)
@@ -117,18 +121,21 @@ class LibraryMember(Person):
 
 
 class NormalMember(LibraryMember):
+    """Provide the standard membership borrowing rules."""
     membership_name = property(lambda _: "Normal")
     loan_period = lambda _: 7
     borrowing_limit = lambda _: 5
 
 
 class PremiumMember(LibraryMember):
+    """Provide the extended membership borrowing rules."""
     membership_name = property(lambda _: "Premium")
     loan_period = lambda _: 14
     borrowing_limit = lambda _: 7
 
 
 class LibraryItem:
+    """Represent a catalogued item and its availability."""
     def __init__(self, item_id: str, name: str, item_type: str, author: str | None = None, is_available: bool = True):
         self._item_id = normalize_identifier("Item ID", "BK", item_id)
         self.name, self.item_type = self.required("Name", name), self.required("Item type", item_type)
@@ -170,6 +177,7 @@ class LibraryItem:
 
 
 class Loan:
+    """Represent one member borrowing one library item."""
     def __init__(self, loan_id: str, member_id: str, item_id: str, borrow_date: datetime, due_date: datetime, return_date: datetime | None = None):
         self._loan_id = normalize_identifier("Loan ID", "LN", loan_id)
         self._member_id = normalize_identifier("Member ID", "Tor", member_id)
@@ -224,6 +232,7 @@ class Loan:
 
 
 class MemberService:
+    """Manage the library's in-memory member collection."""
     def __init__(self):
         self.members: dict[str, LibraryMember] = {}
 
@@ -254,6 +263,7 @@ class MemberService:
 
 
 class LibraryService:
+    """Manage the library's in-memory item collection."""
     ITEM_TYPES = ("Book", "Magazine", "DVD")
 
     def __init__(self):
@@ -311,6 +321,7 @@ class LibraryService:
 
 
 class LoanService:
+    """Manage loan creation, returns, and borrowing limits."""
     def __init__(self, library_service: LibraryService, member_service: MemberService):
         self.library_service, self.member_service, self.loans = library_service, member_service, {}
 
@@ -437,10 +448,12 @@ class LoanService:
 
 
 class DataLoadError(ValueError):
+    """Describe invalid CSV data without exposing a traceback."""
     pass
 
 
 class CsvRepository:
+    """Persist the library state in CSV files."""
     def __init__(self, data_directory: Path = DATA_DIRECTORY):
         self.data_directory = data_directory
 
@@ -468,6 +481,7 @@ class CsvRepository:
 
 
 def read_rows(filename: str) -> list[tuple[int, dict[str, str]]]:
+    """Read a CSV file after checking its required headers."""
     try:
         with (DATA_DIRECTORY / filename).open(newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
@@ -484,12 +498,14 @@ def read_rows(filename: str) -> list[tuple[int, dict[str, str]]]:
 
 
 def require_fields(row: dict[str, str], *names: str) -> None:
+    """Require non-empty string values for the requested columns."""
     for name in names:
         if not isinstance(row.get(name), str) or not row[name].strip():
             raise ValueError(f"{name} cannot be empty")
 
 
 def parse_boolean(value: str) -> bool:
+    """Convert the CSV availability value to a boolean."""
     if value == "true":
         return True
     if value == "false":
@@ -498,10 +514,12 @@ def parse_boolean(value: str) -> bool:
 
 
 def parse_datetime(value: str) -> datetime:
+    """Parse a persisted loan timestamp."""
     return datetime.strptime(value, DATE_TIME_FORMAT)
 
 
 def load_items() -> list[LibraryItem]:
+    """Load and validate catalog items from CSV."""
     result = []
     for number, row in read_rows("items.csv"):
         try:
@@ -513,6 +531,7 @@ def load_items() -> list[LibraryItem]:
 
 
 def load_members() -> list[LibraryMember]:
+    """Load and validate members from CSV."""
     result, classes = [], {"Normal": NormalMember, "Premium": PremiumMember}
     for number, row in read_rows("members.csv"):
         try:
@@ -527,6 +546,7 @@ def load_members() -> list[LibraryMember]:
 
 
 def load_loans() -> list[Loan]:
+    """Load and validate loans from CSV."""
     result = []
     for number, row in read_rows("loans.csv"):
         try:
@@ -538,6 +558,7 @@ def load_loans() -> list[Loan]:
 
 
 def load_data(library: LibraryService, members: MemberService, loans: LoanService) -> None:
+    """Load a complete, internally consistent library state."""
     items, loaded_members, loaded_loans = load_items(), load_members(), load_loans()
     member_ids, item_ids = {member.member_id for member in loaded_members}, {item.item_id for item in items}
     for number, loan in enumerate(loaded_loans, start=2):
@@ -561,11 +582,17 @@ def load_data(library: LibraryService, members: MemberService, loans: LoanServic
 
 
 def report_summary(data_directory: Path = DATA_DIRECTORY, report_directory: Path = REPORT_DIRECTORY):
+    """Create report summaries and a most-borrowed chart from CSV data."""
     os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_DIRECTORY / ".matplotlib"))
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import pandas as pd
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import pandas as pd
+    except ImportError as error:
+        raise ValueError(
+            "CSV analytics requires pandas and matplotlib. Install requirements.txt."
+        ) from error
     try:
         loans = pd.read_csv(data_directory / "loans.csv", dtype=str, keep_default_na=False)
         items = pd.read_csv(data_directory / "items.csv", dtype=str, keep_default_na=False)
@@ -594,10 +621,12 @@ def report_summary(data_directory: Path = DATA_DIRECTORY, report_directory: Path
 
 
 def prompt(label: str) -> str:
+    """Read one trimmed console response."""
     return input(f"{label}: ").strip()
 
 
 def clear_screen() -> None:
+    """Clear the terminal before rendering a new screen."""
     # 3J clears saved terminal lines in supported emulators; 2J and H reset
     # the visible view, giving each screen a stable console-app layout.
     print("\033[3J\033[2J\033[H", end="")
@@ -628,22 +657,27 @@ def show_table(headers: list[str], descriptions: list[dict[str, str]]) -> None:
 
 
 def acknowledge() -> None:
+    """Keep the current message visible until the user continues."""
     input("\nPress Enter to continue.")
 
 
 def save_members(members: MemberService) -> None:
+    """Save the current members to CSV."""
     CsvRepository().save_members(members.get_all_members())
 
 
 def save_items(library: LibraryService) -> None:
+    """Save the current items to CSV."""
     CsvRepository().save_items(library.get_all_items())
 
 
 def save_loans(library: LibraryService, loans: LoanService) -> None:
+    """Save the current loans and item availability to CSV."""
     CsvRepository().save_loan_state(loans.get_all_loans(), library.get_all_items())
 
 
 def register_member(members: MemberService) -> None:
+    """Collect and save one new member."""
     member_class = {"1": NormalMember, "2": PremiumMember}.get(prompt("Membership type (1 Normal, 2 Premium)"))
     if member_class is None:
         raise ValueError("Choose 1 for Normal or 2 for Premium")
@@ -654,6 +688,7 @@ def register_member(members: MemberService) -> None:
 
 
 def add_item(library: LibraryService) -> None:
+    """Collect and save one new catalog item."""
     library.add_item(LibraryItem(prompt("Item ID"), prompt("Name"), prompt("Item type"), prompt("Author")))
     save_items(library)
     print(f"{GREEN}Item added.{RESET}")
@@ -661,6 +696,7 @@ def add_item(library: LibraryService) -> None:
 
 
 def borrow_items(library: LibraryService, members: MemberService, loans: LoanService) -> None:
+    """Borrow one or more selected items for a member."""
     member_id = prompt("Member ID")
     item_ids = [item_id.strip() for item_id in prompt("Item IDs (comma-separated)").split(",") if item_id.strip()]
     created = loans.create_loans(member_id, item_ids)
@@ -670,6 +706,7 @@ def borrow_items(library: LibraryService, members: MemberService, loans: LoanSer
 
 
 def return_items(library: LibraryService, loans: LoanService) -> None:
+    """Return one or more selected loans."""
     loan_ids = [loan_id.strip() for loan_id in prompt("Loan IDs (comma-separated)").split(",") if loan_id.strip()]
     returned = loans.return_loans(loan_ids)
     save_loans(library, loans)
@@ -678,6 +715,7 @@ def return_items(library: LibraryService, loans: LoanService) -> None:
 
 
 def show_records(title: str, records: list, describe) -> None:
+    """Display record descriptions or a consistent empty state."""
     clear_screen()
     print(f"\n{title}\n{'=' * len(title)}")
     if not records:
@@ -690,6 +728,7 @@ def show_records(title: str, records: list, describe) -> None:
 
 
 def show_report() -> None:
+    """Display the analytics summary and chart location."""
     summary, chart_path = report_summary()
     clear_screen()
     print("\nCSV analytics\n=============")
@@ -740,6 +779,7 @@ def show_filter_menu(library: LibraryService, loans: LoanService) -> None:
 
 
 def main() -> None:
+    """Run the standalone console application."""
     library, members = LibraryService(), MemberService()
     loans = LoanService(library, members)
     try:
@@ -785,6 +825,7 @@ def main() -> None:
 
 
 def make_member(member_id: str, member_type=NormalMember) -> LibraryMember:
+    """Create a valid member fixture for tests."""
     return member_type("Test Member", "01/01/1990", f"{member_id}@example.com", "0400 000 000", member_id, "01/01/2026")
 
 
@@ -1028,6 +1069,18 @@ class CsvPersistenceTests(unittest.TestCase):
 
 
 class ReportServiceTests(unittest.TestCase):
+    def test_missing_analytics_packages_show_a_clear_error(self):
+        original_import = __import__
+
+        def import_without_analytics(name, *args, **kwargs):
+            if name in ("matplotlib", "pandas"):
+                raise ImportError
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=import_without_analytics):
+            with self.assertRaisesRegex(ValueError, "requires pandas and matplotlib"):
+                report_summary()
+
     def test_pandas_counts_and_chart_are_created(self):
         directory = Path(tempfile.mkdtemp())
         repository = CsvRepository(directory)

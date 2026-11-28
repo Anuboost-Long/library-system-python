@@ -1,25 +1,33 @@
 """CSV analytics and chart creation for the console application."""
 
+from __future__ import annotations
+
 import os
 from pathlib import Path
 
 PROJECT_DIRECTORY = Path(__file__).resolve().parents[1]
 os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_DIRECTORY / ".matplotlib"))
 
-import matplotlib
-import pandas as pd
-
 from services.csv_repository import DATA_DIRECTORY
 
+try:
+    import matplotlib
+    import pandas as pd
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+except ImportError:
+    matplotlib = None
+    pd = None
+    plt = None
 
 
 REPORT_DIRECTORY = PROJECT_DIRECTORY / "reports"
 
 
 class ReportService:
+    """Build CSV summaries and an optional most-borrowed chart."""
+
     def __init__(
         self,
         data_directory: Path = DATA_DIRECTORY,
@@ -29,6 +37,12 @@ class ReportService:
         self.report_directory = report_directory
 
     def create_summary(self) -> tuple[dict[str, pd.Series], Path | None]:
+        """Create grouped loan reports from the saved CSV files."""
+        if pd is None or plt is None:
+            raise ValueError(
+                "CSV analytics requires pandas and matplotlib. Install requirements.txt."
+            )
+
         loans = self.read_csv("loans.csv")
         items = self.read_csv("items.csv")
 
@@ -62,6 +76,7 @@ class ReportService:
         }, chart_path
 
     def read_csv(self, filename: str) -> pd.DataFrame:
+        """Read one report source file with consistent CSV settings."""
         path = self.data_directory / filename
         try:
             return pd.read_csv(path, dtype=str, keep_default_na=False)
@@ -69,6 +84,7 @@ class ReportService:
             raise ValueError(f"Could not create reports from {filename}: {error}") from error
 
     def create_most_borrowed_chart(self, item_counts: pd.Series) -> Path | None:
+        """Save a bar chart when borrowed-item data is available."""
         if item_counts.empty:
             return None
 

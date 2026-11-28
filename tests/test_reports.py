@@ -2,6 +2,7 @@ import csv
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     from services.report_service import ReportService
@@ -11,6 +12,13 @@ except ModuleNotFoundError:
 
 @unittest.skipIf(ReportService is None, "Install requirements.txt to run report tests")
 class ReportServiceTests(unittest.TestCase):
+    def test_missing_analytics_packages_show_a_clear_error(self):
+        with patch("services.report_service.pd", None), patch(
+            "services.report_service.plt", None
+        ):
+            with self.assertRaisesRegex(ValueError, "requires pandas and matplotlib"):
+                ReportService().create_summary()
+
     def test_pandas_counts_and_chart_are_created(self):
         directory = Path(tempfile.mkdtemp())
         reports = directory / "reports"
