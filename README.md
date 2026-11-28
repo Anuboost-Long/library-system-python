@@ -48,6 +48,16 @@ Without activating it, use the environment directly on macOS/Linux:
 .venv/bin/python main.py
 ```
 
+## Standalone submission file
+
+`library_borrow_system.py` contains the complete application in one file, with
+no imports from the project's local modules. Run it after installing the
+requirements:
+
+```bash
+python library_borrow_system.py
+```
+
 ## Run the tests
 
 ```bash

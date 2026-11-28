@@ -32,9 +32,13 @@ class ReportService:
         loans = self.read_csv("loans.csv")
         items = self.read_csv("items.csv")
 
+        # A joined report has no meaningful categories or chart until both
+        # source files contain records.
         if loans.empty or items.empty:
             return {}, None
 
+        # Join names and categories onto loan rows because loans retain IDs,
+        # while item details remain owned by items.csv.
         loans_with_items = loans.merge(
             items[["item_id", "name", "item_type"]], on="item_id", how="left"
         )

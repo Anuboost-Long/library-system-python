@@ -1,6 +1,6 @@
 from constants.theme import GREEN, RESET
 from services.library.library_service import LibraryService
-from ui.prompts import show_error, show_header
+from ui.prompts import show_error, show_header, show_lines, show_table
 
 ITEMS_PER_PAGE = 10
 
@@ -19,9 +19,7 @@ def show_item_list(library_service: LibraryService) -> None:
 
         if not all_items:
             show_header("Item list")
-            for line in empty_state:
-                print(line)
-            print("\n[Enter] Back")
+            show_lines(empty_state + ["\n[Enter] Back"])
             input(f"\n{GREEN}>{RESET} Press Enter to go back: ")
             return
 
@@ -58,15 +56,12 @@ def show_item_list(library_service: LibraryService) -> None:
 
         show_header(heading)
 
-        for index, item in enumerate(page_items):
-            if index:
-                print("-" * 44)
+        show_table(
+            ["Item ID", "Name", "Type", "Author", "Status"],
+            [item.describe() for item in page_items],
+        )
 
-            print(item.describe())
-
-        print("-" * 44)
-        for control in controls:
-            print(control)
+        show_lines(controls)
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip().lower()
 
         if choice == "s":

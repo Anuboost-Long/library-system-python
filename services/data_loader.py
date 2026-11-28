@@ -52,6 +52,8 @@ def load_data(
     items = load_items()
     members = load_members()
     loans = load_loans()
+    # Validate relationships before services mutate their in-memory state, so
+    # startup either loads a complete, consistent library or reports the row.
     validate_loan_references(members, items, loans)
     validate_item_availability(items, loans)
 
@@ -152,6 +154,8 @@ def read_rows(filename: str) -> list[tuple[int, dict[str, str]]]:
     try:
         with path.open(newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
+            # Validate CSV structure before processing rows so a missing column
+            # is reported clearly instead of becoming a later KeyError.
             actual_headers = set(reader.fieldnames or [])
             missing_headers = REQUIRED_HEADERS[filename] - actual_headers
 
@@ -181,6 +185,8 @@ def validate_item_availability(items: list[LibraryItem], loans: list[Loan]) -> N
     active_item_ids = {loan.item_id for loan in loans if loan.return_date is None}
 
     for item in items:
+        # Availability is stored for quick display, but active loan history is
+        # authoritative; the two values must agree when data is loaded.
         should_be_available = item.item_id not in active_item_ids
         if item.is_available != should_be_available:
             expected = "available" if should_be_available else "borrowed"

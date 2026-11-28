@@ -18,14 +18,20 @@ class Loan:
         self.due_date = self.validate_date("Due date", due_date)
         self.return_date = self.validate_optional_date(return_date)
 
+        # A loan cannot be due before it starts; this catches corrupt CSV data
+        # as well as invalid values entered through the application.
         if self.due_date < self.borrow_date:
             raise ValueError("Due date cannot be before the borrow date")
 
+        # Active loans have no return date. Once present, it must belong to
+        # this loan rather than occurring before it was borrowed.
         if self.return_date is not None and self.return_date < self.borrow_date:
             raise ValueError("Return date cannot be before the borrow date")
 
     @property
     def loan_id(self) -> str:
+        # Keep relationship IDs read-only so historical CSV loan records stay
+        # internally consistent after a Loan has been created.
         return self.__loan_id
 
     @property
@@ -60,17 +66,17 @@ class Loan:
     def is_overdue(self, now: datetime | None = None) -> bool:
         return self.return_date is None and self.due_date < (now or datetime.now())
 
-    def describe(self) -> str:
+    def describe(self) -> dict[str, str]:
         returned = "Not returned"
 
         if self.return_date is not None:
             returned = self.return_date.strftime("%d/%m/%Y %H:%M")
 
-        return (
-            f"Loan ID: {self.loan_id}\n"
-            f"Member ID: {self.member_id}\n"
-            f"Item ID: {self.item_id}\n"
-            f"Borrowed: {self.borrow_date:%d/%m/%Y %H:%M}\n"
-            f"Due: {self.due_date:%d/%m/%Y %H:%M}\n"
-            f"Returned: {returned}"
-        )
+        return {
+            "Loan ID": self.loan_id,
+            "Member ID": self.member_id,
+            "Item ID": self.item_id,
+            "Borrowed": f"{self.borrow_date:%d/%m/%Y %H:%M}",
+            "Due": f"{self.due_date:%d/%m/%Y %H:%M}",
+            "Returned": returned,
+        }

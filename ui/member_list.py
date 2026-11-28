@@ -1,7 +1,7 @@
 from constants.theme import GREEN, RESET
 from models.library_member import LibraryMember
 from services.member.member_service import MemberService
-from ui.prompts import show_error, show_header
+from ui.prompts import show_error, show_header, show_lines, show_table
 
 
 MEMBERS_PER_PAGE = 10
@@ -21,9 +21,7 @@ def show_member_list(member_service: MemberService) -> None:
 
         if not all_members:
             show_header("Member list")
-            for line in empty_state:
-                print(line)
-            print("\n[Enter] Back")
+            show_lines(empty_state + ["\n[Enter] Back"])
             input(f"\n{GREEN}>{RESET} Press Enter to go back: ")
             return
 
@@ -62,15 +60,12 @@ def show_member_list(member_service: MemberService) -> None:
 
         show_header(heading)
 
-        for index, member in enumerate(page_members):
-            if index:
-                print("-" * 44)
+        show_table(
+            ["Member ID", "Name", "Type", "Email", "Phone", "Registered"],
+            [member.describe() for member in page_members],
+        )
 
-            print(member.describe())
-
-        print("-" * 44)
-        for control in controls:
-            print(control)
+        show_lines(controls)
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip().lower()
 
         if choice == "s":

@@ -20,6 +20,8 @@ class Person:
 
     @name.setter
     def name(self, value: str):
+        # The setter is used by __init__ and by later assignments, so a Person
+        # cannot be created valid and then changed into an invalid state.
         if not value.strip():
             raise ValueError("Name cannot be empty")
         self.__name = value.strip()
@@ -30,6 +32,8 @@ class Person:
 
     @dob.setter
     def dob(self, value: str):
+        # Use today's date as the upper bound because a valid format alone
+        # would still allow a date of birth in the future.
         if not check_date_validity(value=value.strip(), max_date=date.today()):
             raise ValueError("Invalid date of birth")
         self.__dob = datetime.strptime(value, "%d/%m/%Y").date()

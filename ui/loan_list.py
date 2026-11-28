@@ -6,7 +6,7 @@ from services.member.member_service import MemberService
 from services.library.library_service import LibraryService
 from services.csv_repository import CsvRepository
 from ui.borrow_menu import select_member
-from ui.prompts import show_error, show_header, show_success
+from ui.prompts import show_error, show_header, show_lines, show_success, show_table
 
 
 LOANS_PER_PAGE = 10
@@ -20,12 +20,16 @@ def show_loan_list_menu(
 ) -> None:
     while True:
         show_header("Loan list")
-        print("1. All loans")
-        print("2. Loans for a member")
-        print("3. Return loans")
-        print("4. Overdue items")
-        print("-" * 44)
-        print("B. Back")
+        show_lines(
+            [
+                "1. All loans",
+                "2. Loans for a member",
+                "3. Return loans",
+                "4. Overdue items",
+                "-" * 44,
+                "B. Back",
+            ]
+        )
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip().lower()
 
         if choice == "b":
@@ -120,18 +124,15 @@ def show_return_loans(
         heading = f"Return loans · {len(selected_loan_ids)} selected · Page {page} of {page_count}"
         show_header(heading)
 
-        for index, loan in enumerate(page_loans):
-            if index:
-                print("-" * 44)
-
-            print(loan.describe())
+        show_table(
+            ["Loan ID", "Member ID", "Item ID", "Borrowed", "Due", "Returned"],
+            [loan.describe() for loan in page_loans],
+        )
 
         if selected_loan_ids:
             print(f"\nSelected: {', '.join(selected_loan_ids)}")
 
-        print("-" * 44)
-        for control in controls:
-            print(control)
+        show_lines(controls)
         choice = input(
             f"\n{GREEN}>{RESET} Enter a loan ID or select an option: "
         ).strip()
@@ -148,6 +149,8 @@ def show_return_loans(
             offset = 0
             continue
 
+        # Return the chosen loans as one batch so their item availability is
+        # saved together after the service confirms every selection is valid.
         if command == "c" and selected_loan_ids:
             try:
                 returned_loans = loan_service.return_loans(selected_loan_ids)
@@ -240,15 +243,12 @@ def show_loans(title: str, loans: list[Loan]) -> None:
         controls.append("[Enter]  Back")
         show_header(f"{title} · Page {page} of {page_count}")
 
-        for index, loan in enumerate(page_loans):
-            if index:
-                print("-" * 44)
+        show_table(
+            ["Loan ID", "Member ID", "Item ID", "Borrowed", "Due", "Returned"],
+            [loan.describe() for loan in page_loans],
+        )
 
-            print(loan.describe())
-
-        print("-" * 44)
-        for control in controls:
-            print(control)
+        show_lines(controls)
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip().lower()
 
         if not choice or choice == "b":

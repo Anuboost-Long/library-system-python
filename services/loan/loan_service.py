@@ -40,9 +40,13 @@ class LoanService:
         if len(item_ids) != len(set(item_ids)):
             raise ValueError("Choose each item only once")
 
+        # Check the complete requested batch before creating any Loan objects,
+        # so a member cannot receive a partial borrow transaction.
         if len(library_items) > self.available_item_slots(library_member):
             raise ValueError("Member has reached their borrowing limit")
 
+        # The item flag is quick to read, while active loans are the durable
+        # record. Checking both prevents duplicate loans from inconsistent CSV.
         if any(
             not item.is_available
             or self.get_active_loans(item_id=item.item_id)
@@ -73,6 +77,8 @@ class LoanService:
     def next_loan_id(self) -> str:
         number = 1
 
+        # Search from the first gap rather than using the number of loans, as
+        # historical imports can contain non-sequential loan IDs.
         while f"LN{number:03}" in self.__loans:
             number += 1
 
@@ -96,6 +102,8 @@ class LoanService:
             loan.item_id for loan in loans if loan.return_date is None
         ]
 
+        # Only active loans reserve an item. Returned historical loans may
+        # legitimately share an item ID with a later loan.
         if len(active_item_ids) != len(set(active_item_ids)) or any(
             self.get_active_loans(item_id=item_id) for item_id in active_item_ids
         ):
@@ -105,6 +113,8 @@ class LoanService:
             self.resolve_member(loan.member_id)
             self.resolve_item(loan.item_id)
 
+        # All references were validated above, so this single update prevents
+        # an invalid batch from being partially added.
         self.__loans.update({loan.loan_id: loan for loan in loans})
 
         for item_id in active_item_ids:
@@ -154,6 +164,8 @@ class LoanService:
         if len(loan_ids) != len(set(loan_ids)):
             raise ValueError("Choose each loan only once")
 
+        # Do not overwrite the original return timestamp by returning the same
+        # loan twice; it is part of the system's loan history.
         if any(loan.return_date is not None for loan in library_loans):
             raise ValueError("Loan has already been returned")
 

@@ -25,6 +25,8 @@ class LibraryMember(Person):
 
     @property
     def member_id(self):
+        # A member ID is read-only because loans store it as their relationship
+        # key; changing it would leave existing loans pointing nowhere.
         return self.__member_id
 
     @staticmethod
@@ -40,17 +42,21 @@ class LibraryMember(Person):
 
     @registered_at.setter
     def registered_at(self, value):
+        # Assigning through this setter in __init__ means the same validation
+        # also applies if registration data is changed later.
         if not check_date_validity(value=value, max_date=date.today()):
             raise ValueError("Invalid date")
         self.__registered_at = datetime.strptime(value, "%d/%m/%Y").date()
 
-    def describe(self) -> str:
-        return (
-            f"Member ID: {self.member_id}\n"
-            f"Membership type: {self.membership_name}\n"
-            f"Registered: {self.registered_at:%d/%m/%Y}\n"
-            f"{super().describe()}"
-        )
+    def describe(self) -> dict[str, str]:
+        return {
+            "Member ID": self.member_id,
+            "Name": self.name,
+            "Type": self.membership_name,
+            "Email": self.email,
+            "Phone": self.phone,
+            "Registered": f"{self.registered_at:%d/%m/%Y}",
+        }
 
     @property
     def membership_name(self) -> str:

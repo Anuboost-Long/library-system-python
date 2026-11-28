@@ -1,7 +1,7 @@
 """Main navigation screen for the library management system."""
 
 from constants.theme import CYAN, GREEN, RED, RESET
-from ui.prompts import show_header
+from ui.prompts import show_header, show_lines
 
 
 def show_start_menu() -> int:
@@ -21,11 +21,10 @@ def show_start_menu() -> int:
             ("7", "CSV Analytics Report"),
         ]
 
-        for number, label in options:
-            print(f"{CYAN}{number}.{RESET} {label}")
-
-        print("-" * 44)
-        print("0. Quit")
+        show_lines(
+            [f"{CYAN}{number}.{RESET} {label}" for number, label in options]
+            + ["-" * 44, "0. Quit"]
+        )
 
         choice = input(f"\n{GREEN}>{RESET} Select an option: ").strip()
 

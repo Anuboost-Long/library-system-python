@@ -5,22 +5,58 @@ from services.csv_repository import CsvRepository
 from ui.prompts import ask, show_error, show_header, show_success
 
 
-def collect_item() -> LibraryItem:
-    while True:
-        item_id = ask("Item ID", "Example: BK001")
-        name = ask("Name")
-        item_type = ask("Item type", "Example: Book")
-        author = ask("Author")
+def validate_item_input(index: int, value: str) -> str | None:
+    labels = ("Item ID", "Name", "Item type")
+    if index < len(labels) and not value:
+        return f"{labels[index]} cannot be empty."
+    return None
 
-        try:
-            return LibraryItem(
-                item_id=item_id,
-                name=name,
-                item_type=item_type,
-                author=author,
-            )
-        except ValueError as error:
-            show_error(str(error))
+
+def collect_item() -> LibraryItem | None:
+    fields = [
+        ("Item ID", "Example: BK001"),
+        ("Name", ""),
+        ("Item type", "Example: Book"),
+        ("Author", "Optional"),
+    ]
+    values: list[str] = []
+    index = 0
+
+    while index < len(fields):
+        label, hint = fields[index]
+        initial_value = values[index] if index < len(values) else ""
+        value = ask(
+            label,
+            f"{hint}  [← Previous field]".strip(),
+            allow_previous=True,
+            initial_value=initial_value,
+        )
+
+        if value is None:
+            # Keep prior values so Back edits only the immediately preceding
+            # field rather than forcing users to enter the whole item again.
+            if index == 0:
+                return None
+            index -= 1
+            continue
+
+        error = validate_item_input(index, value)
+        if error:
+            show_error(error)
+            continue
+
+        if index == len(values):
+            values.append(value)
+        else:
+            values[index] = value
+        index += 1
+
+    return LibraryItem(
+        item_id=values[0],
+        name=values[1],
+        item_type=values[2],
+        author=values[3],
+    )
 
 
 def show_add_item_menu(library_service: LibraryService, repository: CsvRepository) -> None:
@@ -39,7 +75,10 @@ def show_add_item_menu(library_service: LibraryService, repository: CsvRepositor
             continue
 
         try:
-            library_service.add_item(collect_item())
+            item = collect_item()
+            if item is None:
+                continue
+            library_service.add_item(item)
             repository.save_items(library_service.get_all_items())
         except (OSError, ValueError) as error:
             show_error(str(error))

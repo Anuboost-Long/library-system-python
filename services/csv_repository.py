@@ -90,6 +90,8 @@ class CsvRepository:
         )
 
     def save_loan_state(self, loans: list[Loan], items: list[LibraryItem]) -> None:
+        # Loans and item availability change together when borrowing/returning,
+        # so callers use one operation to persist the matching pair of files.
         self.save_loans(loans)
         self.save_items(items)
 

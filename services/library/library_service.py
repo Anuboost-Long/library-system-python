@@ -15,6 +15,8 @@ class LibraryService:
         """Add a batch of items after confirming every ID is unique."""
         item_ids = [item.item_id for item in items]
 
+        # Validate the full batch before updating storage to avoid a partial
+        # import if an item ID appears twice or already exists.
         if len(item_ids) != len(set(item_ids)) or any(
             item_id in self.__items for item_id in item_ids
         ):

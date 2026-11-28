@@ -4,7 +4,7 @@ from services.library.library_service import LibraryService
 from services.loan.loan_service import LoanService
 from services.member.member_service import MemberService
 from services.csv_repository import CsvRepository
-from ui.prompts import show_error, show_header, show_success
+from ui.prompts import show_error, show_header, show_lines, show_success, show_table
 
 
 RECORDS_PER_PAGE = 10
@@ -61,37 +61,38 @@ def select_member(member_service: MemberService) -> LibraryMember | None:
         controls.append("[B]  Back")
         show_header(f"Select member · Page {page} of {page_count}")
 
-        for index, member in enumerate(members):
-            if index:
-                print("-" * 44)
+        show_table(
+            ["Member ID", "Name", "Type", "Email", "Phone", "Registered"],
+            [member.describe() for member in members],
+        )
 
-            print(member.describe())
+        show_lines(controls)
 
-        print("-" * 44)
-        for control in controls:
-            print(control)
-        choice = input(
-            f"\n{GREEN}>{RESET} Enter a member ID or select an option: "
-        ).strip()
-        member = member_service.get_member(choice)
+        while True:
+            choice = input(
+                f"\n{GREEN}>{RESET} Enter a member ID or select an option: "
+            ).strip()
+            member = member_service.get_member(choice)
 
-        if member is not None:
-            return member
+            if member is not None:
+                return member
 
-        choice = choice.lower()
+            choice = choice.lower()
 
-        if choice == "b":
-            return None
+            if choice == "b":
+                return None
 
-        if choice == "p" and has_previous:
-            offset -= RECORDS_PER_PAGE
-            continue
+            if choice == "p" and has_previous:
+                offset -= RECORDS_PER_PAGE
+                break
 
-        if choice == "n" and has_next:
-            offset += RECORDS_PER_PAGE
-            continue
+            if choice == "n" and has_next:
+                offset += RECORDS_PER_PAGE
+                break
 
-        show_error("Enter a member ID from the list or choose a listed option.")
+            # Stay in this prompt loop after an error. The current page remains
+            # visible, and it redraws only after a page change.
+            show_error("Enter a member ID from the list or choose a listed option.")
 
 
 def select_items(
@@ -135,48 +136,68 @@ def select_items(
         )
         show_header(heading)
 
-        for index, item in enumerate(page_items):
-            if index:
-                print("-" * 44)
-
-            print(item.describe())
+        show_table(
+            ["Item ID", "Name", "Type", "Author", "Status"],
+            [
+                item.describe(selected=item.item_id in selected_item_ids)
+                for item in page_items
+            ],
+        )
 
         if selected_item_ids:
-            print(f"\nSelected: {', '.join(selected_item_ids)}")
+            selected_items = [
+                library_service.get_item(item_id) for item_id in selected_item_ids
+            ]
+            show_lines(
+                [
+                    f"\n{GREEN}Current selection:{RESET}",
+                    *[
+                        f"• {item.item_id} — {item.name}"
+                        for item in selected_items
+                        if item is not None
+                    ],
+                    "Press C to confirm these loans.",
+                ]
+            )
 
-        print("-" * 44)
-        for control in controls:
-            print(control)
-        choice = input(
-            f"\n{GREEN}>{RESET} Enter an item ID or select an option: "
-        ).strip()
+        show_lines(controls)
 
-        if choice.lower() == "b":
-            return []
+        while True:
+            choice = input(
+                f"\n{GREEN}>{RESET} Enter an item ID or select an option: "
+            ).strip()
 
-        if choice.lower() == "c" and selected_item_ids:
-            return selected_item_ids
+            if choice.lower() == "b":
+                return []
 
-        if choice.lower() == "p" and has_previous:
-            offset -= RECORDS_PER_PAGE
-            continue
+            if choice.lower() == "c" and selected_item_ids:
+                return selected_item_ids
 
-        if choice.lower() == "n" and has_next:
-            offset += RECORDS_PER_PAGE
-            continue
+            if choice.lower() == "p" and has_previous:
+                offset -= RECORDS_PER_PAGE
+                break
 
-        if choice in selected_item_ids:
-            show_error("That item is already selected.")
-            continue
+            if choice.lower() == "n" and has_next:
+                offset += RECORDS_PER_PAGE
+                break
 
-        item = library_service.get_item(choice)
+            if choice in selected_item_ids:
+                show_error("That item is already selected.")
+                continue
 
-        if item is None or not item.is_available:
-            show_error("Enter an available item ID from the list or choose an option.")
-            continue
+            item = library_service.get_item(choice)
 
-        if len(selected_item_ids) == slots:
-            show_error(f"You can select up to {slots} item(s) for this member.")
-            continue
+            if item is None or not item.is_available:
+                show_error(
+                    "Enter an available item ID from the list or choose an option."
+                )
+                continue
 
-        selected_item_ids.append(item.item_id)
+            # Enforce the member's remaining capacity while selecting, before
+            # returning to the outer loop to refresh the selection display.
+            if len(selected_item_ids) == slots:
+                show_error(f"You can select up to {slots} item(s) for this member.")
+                continue
+
+            selected_item_ids.append(item.item_id)
+            break

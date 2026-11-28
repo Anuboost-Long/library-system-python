@@ -1,3 +1,6 @@
+from constants.theme import BLUE, GREEN, RED, RESET
+
+
 class LibraryItem:
     def __init__(
         self,
@@ -15,6 +18,8 @@ class LibraryItem:
 
     @property
     def item_id(self) -> str:
+        # Item IDs are used by loan records, so expose them without allowing
+        # callers to change the relationship key after creation.
         return self.__item_id
 
     @staticmethod
@@ -41,14 +46,21 @@ class LibraryItem:
 
         return value
 
-    def describe(self) -> str:
-        status = "Available" if self.is_available else "Borrowed"
+    def describe(self, selected: bool = False) -> dict[str, str]:
+        # The colour gives users an immediate availability signal while the
+        # text still communicates the status in terminals without ANSI colour.
+        if selected:
+            status = f"{BLUE}Selected{RESET}"
+        elif self.is_available:
+            status = f"{GREEN}Available{RESET}"
+        else:
+            status = f"{RED}Borrowed{RESET}"
         author = self.author or "Not specified"
 
-        return (
-            f"Item ID: {self.item_id}\n"
-            f"Name: {self.name}\n"
-            f"Type: {self.item_type}\n"
-            f"Author: {author}\n"
-            f"Status: {status}"
-        )
+        return {
+            "Item ID": self.item_id,
+            "Name": self.name,
+            "Type": self.item_type,
+            "Author": author,
+            "Status": status,
+        }

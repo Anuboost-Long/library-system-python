@@ -14,6 +14,8 @@ class MemberService:
     def register_members(self, members: list[LibraryMember]) -> None:
         member_ids = [member.member_id for member in members]
 
+        # Validate the complete batch first so importing one duplicate cannot
+        # leave only part of a CSV member list registered.
         if len(member_ids) != len(set(member_ids)) or any(
             member_id in self.__members for member_id in member_ids
         ):

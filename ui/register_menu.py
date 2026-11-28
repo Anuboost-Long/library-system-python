@@ -8,52 +8,70 @@ from ui.prompts import ask, show_error, show_header, show_success
 from utils.check_date_valid import check_date_validity
 
 
-def ask_date_of_birth() -> str:
-    while True:
-        dob = ask("Date of Birth", "DD/MM/YYYY")
-
-        if check_date_validity(dob.strip(), max_date=date.today()):
-            return dob.strip()
-
-        show_error("Enter a valid date of birth in DD/MM/YYYY.")
-
-
-def ask_member_type() -> type[LibraryMember]:
-    choices = {
-        "1": NormalMember,
-        "2": PremiumMember,
-    }
-
-    while True:
-        choice = ask("Membership type", "1. Normal  2. Premium")
-        member_type = choices.get(choice)
-
-        if member_type is not None:
-            return member_type
-
-        show_error("Choose 1 for Normal or 2 for Premium.")
+def validate_member_input(index: int, value: str) -> str | None:
+    if index == 0 and not value:
+        return "Name cannot be empty."
+    if index == 1 and not check_date_validity(value, max_date=date.today()):
+        return "Enter a valid date of birth in DD/MM/YYYY."
+    if index == 2 and "@" not in value:
+        return "Enter a valid email address."
+    if index == 3 and not value:
+        return "Phone cannot be empty."
+    if index == 4 and not value.startswith("Tor"):
+        return "Member ID must start with Tor."
+    if index == 5 and value not in ("1", "2"):
+        return "Choose 1 for Normal or 2 for Premium."
+    return None
 
 
-def collect_member() -> LibraryMember:
-    while True:
-        name = ask("Full Name")
-        dob = ask_date_of_birth()
-        email = ask("Email Address")
-        phone = ask("Phone Number")
-        member_id = ask("Member ID", "Example: Tor001")
-        member_type = ask_member_type()
+def collect_member() -> LibraryMember | None:
+    fields = [
+        ("Full Name", ""),
+        ("Date of Birth", "DD/MM/YYYY"),
+        ("Email Address", ""),
+        ("Phone Number", ""),
+        ("Member ID", "Example: Tor001"),
+        ("Membership type", "1. Normal  2. Premium"),
+    ]
+    values: list[str] = []
+    index = 0
 
-        try:
-            return member_type(
-                name=name,
-                dob=dob,
-                email=email,
-                phone=phone,
-                member_id=member_id,
-                registered_at=date.today().strftime("%d/%m/%Y"),
-            )
-        except ValueError as error:
-            show_error(str(error))
+    while index < len(fields):
+        label, hint = fields[index]
+        hint = f"{hint}  [← Previous field]".strip()
+        # Keep accepted values in the input buffer when revisiting a field,
+        # matching a form where users edit the prior value rather than retype.
+        initial_value = values[index] if index < len(values) else ""
+        value = ask(label, hint, allow_previous=True, initial_value=initial_value)
+
+        if value is None:
+            # Moving back changes only the current position; earlier accepted
+            # values are retained so the user edits one field at a time.
+            if index == 0:
+                return None
+            index -= 1
+            continue
+
+        error = validate_member_input(index, value)
+        if error:
+            show_error(error)
+            continue
+
+        if index == len(values):
+            values.append(value)
+        else:
+            values[index] = value
+        index += 1
+
+    member_type = {"1": NormalMember, "2": PremiumMember}[values[5]]
+    return member_type(
+        name=values[0],
+        dob=values[1],
+        email=values[2],
+        phone=values[3],
+        member_id=values[4],
+        registered_at=date.today().strftime("%d/%m/%Y"),
+    )
 
 
 def show_register_menu(
@@ -74,7 +92,10 @@ def show_register_menu(
             continue
 
         try:
-            member_service.register(collect_member())
+            member = collect_member()
+            if member is None:
+                continue
+            member_service.register(member)
             repository.save_members(member_service.get_all_members())
         except (OSError, ValueError) as error:
             show_error(str(error))
