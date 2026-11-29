@@ -34,10 +34,13 @@ FILE_HEADERS = {
 
 
 class CsvRepository:
+    """Represent csv repository."""
     def __init__(self, data_directory: Path = DATA_DIRECTORY) -> None:
+        """Initialize this object."""
         self.data_directory = data_directory
 
     def save_members(self, members: list[LibraryMember]) -> None:
+        """Save members."""
         self.write_rows(
             "members.csv",
             [
@@ -55,6 +58,7 @@ class CsvRepository:
         )
 
     def save_items(self, items: list[LibraryItem]) -> None:
+        """Save items."""
         self.write_rows(
             "items.csv",
             [
@@ -70,6 +74,7 @@ class CsvRepository:
         )
 
     def save_loans(self, loans: list[Loan]) -> None:
+        """Save loans."""
         self.write_rows(
             "loans.csv",
             [
@@ -92,10 +97,12 @@ class CsvRepository:
     def save_loan_state(self, loans: list[Loan], items: list[LibraryItem]) -> None:
         # Loans and item availability change together when borrowing/returning,
         # so callers use one operation to persist the matching pair of files.
+        """Save loan state."""
         self.save_loans(loans)
         self.save_items(items)
 
     def write_rows(self, filename: str, rows: list[dict[str, str]]) -> None:
+        """Handle write rows."""
         try:
             with (self.data_directory / filename).open(
                 "w", newline="", encoding="utf-8"
@@ -103,5 +110,6 @@ class CsvRepository:
                 writer = csv.DictWriter(file, fieldnames=FILE_HEADERS[filename])
                 writer.writeheader()
                 writer.writerows(rows)
+        # Keep expected failures in this operation recoverable.
         except (OSError, csv.Error) as error:
             raise OSError(f"Could not save {filename}: {error}") from error

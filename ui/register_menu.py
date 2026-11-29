@@ -10,6 +10,7 @@ from utils.identifiers import normalize_identifier
 
 
 def validate_member_input(index: int, value: str) -> str | None:
+    """Validate member input."""
     if index == 0 and not value:
         return "Name cannot be empty."
     if index == 1 and not check_date_validity(value, max_date=date.today()):
@@ -21,6 +22,7 @@ def validate_member_input(index: int, value: str) -> str | None:
     if index == 4:
         try:
             normalize_identifier("Member ID", "Tor", value)
+        # Keep expected failures in this operation recoverable.
         except ValueError:
             return "Enter a member ID such as Tor001."
     if index == 5 and value not in ("1", "2"):
@@ -29,6 +31,7 @@ def validate_member_input(index: int, value: str) -> str | None:
 
 
 def collect_member() -> LibraryMember | None:
+    """Handle collect member."""
     fields = [
         ("Full Name", ""),
         ("Date of Birth", "DD/MM/YYYY"),
@@ -88,6 +91,7 @@ def collect_member() -> LibraryMember | None:
 def show_register_menu(
     member_service: MemberService, repository: CsvRepository
 ) -> None:
+    """Display register menu."""
     while True:
         show_header("Register a member", "Enter the member details below.")
         print("[Enter] Register member")
@@ -108,6 +112,7 @@ def show_register_menu(
                 continue
             member_service.register(member)
             repository.save_members(member_service.get_all_members())
+        # Keep expected failures in this operation recoverable.
         except (OSError, ValueError) as error:
             show_error(str(error))
         else:

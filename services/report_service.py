@@ -16,6 +16,7 @@ try:
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+# Keep expected failures in this operation recoverable.
 except ImportError:
     matplotlib = None
     pd = None
@@ -33,6 +34,7 @@ class ReportService:
         data_directory: Path = DATA_DIRECTORY,
         report_directory: Path = REPORT_DIRECTORY,
     ) -> None:
+        """Initialize this object."""
         self.data_directory = data_directory
         self.report_directory = report_directory
 
@@ -80,6 +82,7 @@ class ReportService:
         path = self.data_directory / filename
         try:
             return pd.read_csv(path, dtype=str, keep_default_na=False)
+        # Keep expected failures in this operation recoverable.
         except (FileNotFoundError, OSError, pd.errors.ParserError) as error:
             raise ValueError(f"Could not create reports from {filename}: {error}") from error
 

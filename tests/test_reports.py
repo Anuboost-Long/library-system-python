@@ -6,13 +6,16 @@ from unittest.mock import patch
 
 try:
     from services.report_service import ReportService
+# Keep expected failures in this operation recoverable.
 except ModuleNotFoundError:
     ReportService = None
 
 
 @unittest.skipIf(ReportService is None, "Install requirements.txt to run report tests")
 class ReportServiceTests(unittest.TestCase):
+    """Represent report service tests."""
     def test_missing_analytics_packages_show_a_clear_error(self):
+        """Verify missing analytics packages show a clear error."""
         with patch("services.report_service.pd", None), patch(
             "services.report_service.plt", None
         ):
@@ -20,6 +23,7 @@ class ReportServiceTests(unittest.TestCase):
                 ReportService().create_summary()
 
     def test_pandas_counts_and_chart_are_created(self):
+        """Verify pandas counts and chart are created."""
         directory = Path(tempfile.mkdtemp())
         reports = directory / "reports"
         self.write_csv(
@@ -47,6 +51,7 @@ class ReportServiceTests(unittest.TestCase):
         self.assertTrue(chart_path.is_file())
 
     def write_csv(self, path, headers, rows):
+        """Handle write csv."""
         with path.open("w", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
             writer.writerow(headers)

@@ -18,6 +18,7 @@ def show_loan_list_menu(
     library_service: LibraryService,
     repository: CsvRepository,
 ) -> None:
+    """Display loan list menu."""
     while True:
         show_header("Loan list")
         show_lines(
@@ -59,6 +60,7 @@ def show_loan_list_menu(
 
 
 def show_member_loans(loan_service: LoanService, member: LibraryMember) -> None:
+    """Display member loans."""
     show_loans(
         f"Loans for {member.name}",
         loan_service.get_loans_for_member(member),
@@ -66,6 +68,7 @@ def show_member_loans(loan_service: LoanService, member: LibraryMember) -> None:
 
 
 def show_overdue_loans(loan_service: LoanService) -> None:
+    """Display overdue loans."""
     loans = loan_service.get_overdue_loans()
 
     if not loans:
@@ -84,6 +87,7 @@ def show_return_loans(
     library_service: LibraryService,
     repository: CsvRepository,
 ) -> None:
+    """Display return loans."""
     offset = 0
     selected_loan_ids: list[str] = []
     search_field: str | None = None
@@ -157,6 +161,7 @@ def show_return_loans(
                 repository.save_loan_state(
                     loan_service.get_all_loans(), library_service.get_all_items()
                 )
+            # Keep expected failures in this operation recoverable.
             except (OSError, ValueError) as error:
                 show_error(str(error))
                 return
@@ -195,6 +200,7 @@ def show_return_loans(
 def active_loans(
     loan_service: LoanService, search_field: str | None, search_value: str | None
 ) -> list[Loan]:
+    """Handle active loans."""
     if search_field == "member":
         return loan_service.get_active_loans(member_id=search_value)
 
@@ -205,6 +211,7 @@ def active_loans(
 
 
 def choose_search() -> tuple[str | None, str | None]:
+    """Handle choose search."""
     while True:
         choice = input(
             f"\n{GREEN}>{RESET} Search by [M]ember ID, [I]tem ID, or [B]ack: "
@@ -223,6 +230,7 @@ def choose_search() -> tuple[str | None, str | None]:
 
 
 def show_loans(title: str, loans: list[Loan]) -> None:
+    """Display loans."""
     if not loans:
         show_empty_loans(title, "No loans yet.", "Borrow an item to create a loan.")
         return
@@ -266,6 +274,7 @@ def show_loans(title: str, loans: list[Loan]) -> None:
 
 
 def show_empty_loans(title: str, message: str, help_text: str) -> None:
+    """Display empty loans."""
     show_header(title)
     print(message)
     print(help_text)

@@ -40,10 +40,12 @@ def show_filter_menu(
 
 
 def show_member_loans(loan_service: LoanService) -> None:
+    """Display member loans."""
     member_id = input(f"\n{GREEN}>{RESET} Member ID: ").strip()
 
     try:
         loans = loan_service.get_loans_for_member(member_id)
+    # Keep expected failures in this operation recoverable.
     except ValueError as error:
         show_error(str(error))
         return
@@ -56,10 +58,12 @@ def show_member_loans(loan_service: LoanService) -> None:
 
 
 def show_items_by_type(library_service: LibraryService) -> None:
+    """Display items by type."""
     item_type = input(f"\n{GREEN}>{RESET} Item type (Book, Magazine, or DVD): ").strip()
 
     try:
         items = library_service.filter_items(item_type=item_type)
+    # Keep expected failures in this operation recoverable.
     except ValueError as error:
         show_error(str(error))
         return
@@ -72,10 +76,12 @@ def show_items_by_type(library_service: LibraryService) -> None:
 
 
 def show_items_by_keyword(library_service: LibraryService) -> None:
+    """Display items by keyword."""
     keyword = input(f"\n{GREEN}>{RESET} Keyword: ").strip()
 
     try:
         items = library_service.filter_items(keyword=keyword)
+    # Keep expected failures in this operation recoverable.
     except ValueError as error:
         show_error(str(error))
         return

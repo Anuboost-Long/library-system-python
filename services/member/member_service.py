@@ -3,13 +3,17 @@ from utils.identifiers import normalize_identifier
 
 
 class MemberService:
+    """Represent member service."""
     def __init__(self):
+        """Initialize this object."""
         self.__members: dict[str, LibraryMember] = {}
 
     def register(self, member: LibraryMember) -> None:
+        """Handle register."""
         self.register_members([member])
 
     def register_members(self, members: list[LibraryMember]) -> None:
+        """Handle register members."""
         member_ids = [member.member_id for member in members]
 
         # Validate the complete batch first so importing one duplicate cannot
@@ -22,17 +26,21 @@ class MemberService:
         self.__members.update({member.member_id: member for member in members})
 
     def get_member(self, member_id: str) -> LibraryMember | None:
+        """Return member."""
         try:
             return self.__members.get(
                 normalize_identifier("Member ID", "Tor", member_id)
             )
+        # Keep expected failures in this operation recoverable.
         except ValueError:
             return None
 
     def get_all_members(self) -> list[LibraryMember]:
+        """Return all members."""
         return list(self.__members.values())
 
     def get_members(self, offset: int, limit: int) -> list[LibraryMember]:
+        """Return members."""
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
             raise ValueError("Offset must be a non-negative integer")
 

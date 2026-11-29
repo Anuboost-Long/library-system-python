@@ -16,6 +16,7 @@ def show_borrow_menu(
     library_service: LibraryService,
     repository: CsvRepository,
 ) -> None:
+    """Display borrow menu."""
     member = select_member(member_service)
 
     if member is None:
@@ -31,6 +32,7 @@ def show_borrow_menu(
         repository.save_loan_state(
             loan_service.get_all_loans(), library_service.get_all_items()
         )
+    # Keep expected failures in this operation recoverable.
     except (OSError, ValueError) as error:
         show_error(str(error))
         return
@@ -39,6 +41,7 @@ def show_borrow_menu(
 
 
 def select_member(member_service: MemberService) -> LibraryMember | None:
+    """Handle select member."""
     offset = 0
 
     while True:
@@ -100,6 +103,7 @@ def select_items(
     member: LibraryMember,
     library_service: LibraryService,
 ) -> list[str]:
+    """Handle select items."""
     selected_item_ids: list[str] = []
     offset = 0
     slots = loan_service.available_item_slots(member)

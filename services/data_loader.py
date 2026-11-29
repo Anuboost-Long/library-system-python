@@ -49,6 +49,7 @@ def load_data(
     member_service: MemberService,
     loan_service: LoanService,
 ) -> None:
+    """Load data."""
     items = load_items()
     members = load_members()
     loans = load_loans()
@@ -61,9 +62,11 @@ def load_data(
         library_service.add_items(items)
         member_service.register_members(members)
         loan_service.add_loans(loans)
+    # Keep expected failures in this operation recoverable.
     except ValueError as error:
         raise DataLoadError(f"Invalid CSV data: {error}") from error
 def load_items() -> list[LibraryItem]:
+    """Load items."""
     items = []
 
     for row_number, row in read_rows("items.csv"):
@@ -78,6 +81,7 @@ def load_items() -> list[LibraryItem]:
                     is_available=parse_boolean(row["is_available"]),
                 )
             )
+        # Keep expected failures in this operation recoverable.
         except (KeyError, ValueError) as error:
             raise invalid_row("items.csv", row_number, error) from error
 
@@ -85,6 +89,7 @@ def load_items() -> list[LibraryItem]:
 
 
 def load_members() -> list[LibraryMember]:
+    """Load members."""
     members = []
 
     for row_number, row in read_rows("members.csv"):
@@ -114,6 +119,7 @@ def load_members() -> list[LibraryMember]:
                     registered_at=row["registered_at"],
                 )
             )
+        # Keep expected failures in this operation recoverable.
         except (KeyError, ValueError) as error:
             raise invalid_row("members.csv", row_number, error) from error
 
@@ -121,6 +127,7 @@ def load_members() -> list[LibraryMember]:
 
 
 def load_loans() -> list[Loan]:
+    """Load loans."""
     loans = []
 
     for row_number, row in read_rows("loans.csv"):
@@ -142,6 +149,7 @@ def load_loans() -> list[Loan]:
                     ),
                 )
             )
+        # Keep expected failures in this operation recoverable.
         except (KeyError, ValueError) as error:
             raise invalid_row("loans.csv", row_number, error) from error
 
@@ -149,6 +157,7 @@ def load_loans() -> list[Loan]:
 
 
 def read_rows(filename: str) -> list[tuple[int, dict[str, str]]]:
+    """Handle read rows."""
     path = DATA_DIRECTORY / filename
 
     try:
@@ -164,17 +173,21 @@ def read_rows(filename: str) -> list[tuple[int, dict[str, str]]]:
                 raise DataLoadError(f"{filename} is missing required column(s): {missing}")
 
             return list(enumerate(reader, start=2))
+    # Keep expected failures in this operation recoverable.
     except FileNotFoundError as error:
         raise DataLoadError(f"Required data file is missing: {filename}") from error
+    # Keep expected failures in this operation recoverable.
     except (OSError, UnicodeDecodeError, csv.Error) as error:
         raise DataLoadError(f"Could not read {filename}: {error}") from error
 
 
 def invalid_row(filename: str, row_number: int, error: Exception) -> DataLoadError:
+    """Handle invalid row."""
     return DataLoadError(f"Invalid {filename} row {row_number}: {error}")
 
 
 def require_fields(row: dict[str, str], *field_names: str) -> None:
+    """Handle require fields."""
     for field_name in field_names:
         value = row[field_name]
         if not isinstance(value, str) or not value.strip():
@@ -182,6 +195,7 @@ def require_fields(row: dict[str, str], *field_names: str) -> None:
 
 
 def validate_item_availability(items: list[LibraryItem], loans: list[Loan]) -> None:
+    """Validate item availability."""
     active_item_ids = {loan.item_id for loan in loans if loan.return_date is None}
 
     for item in items:
@@ -199,6 +213,7 @@ def validate_item_availability(items: list[LibraryItem], loans: list[Loan]) -> N
 def validate_loan_references(
     members: list[LibraryMember], items: list[LibraryItem], loans: list[Loan]
 ) -> None:
+    """Validate loan references."""
     member_ids = {member.member_id for member in members}
     item_ids = {item.item_id for item in items}
 
@@ -215,6 +230,7 @@ def validate_loan_references(
 
 
 def parse_boolean(value: str) -> bool:
+    """Handle parse boolean."""
     if value == "true":
         return True
 
@@ -225,4 +241,5 @@ def parse_boolean(value: str) -> bool:
 
 
 def parse_datetime(value: str) -> datetime:
+    """Handle parse datetime."""
     return datetime.strptime(value, DATE_TIME_FORMAT)

@@ -24,5 +24,6 @@ def check_date_validity(value: str, max_date: date | None = None) -> bool:
     try:
         check_date = date(int(year), int(month), int(day))
         return max_date is None or check_date <= max_date
+    # Keep expected failures in this operation recoverable.
     except ValueError:
         return False

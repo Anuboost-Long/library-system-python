@@ -28,6 +28,7 @@ def Main():
 
     try:
         load_data(library_service, member_service, loan_service)
+    # Keep expected failures in this operation recoverable.
     except DataLoadError as error:
         show_error(str(error))
         return

@@ -3,8 +3,10 @@ from ui.prompts import show_error, show_header, show_table, wait_for_acknowledge
 
 
 def show_report_menu(report_service: ReportService) -> None:
+    """Display report menu."""
     try:
         reports, chart_path = report_service.create_summary()
+    # Keep expected failures in this operation recoverable.
     except ValueError as error:
         show_error(str(error))
         return

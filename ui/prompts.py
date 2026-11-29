@@ -11,12 +11,14 @@ RECORD_DELAY = 0.08
 try:
     import termios
     import tty
+# Keep expected failures in this operation recoverable.
 except ModuleNotFoundError:
     termios = None
     tty = None
 
 try:
     import msvcrt
+# Keep expected failures in this operation recoverable.
 except ModuleNotFoundError:
     msvcrt = None
 
@@ -46,9 +48,11 @@ def show_table(
     ]
 
     def divider() -> str:
+        """Handle divider."""
         return "+" + "+".join("-" * (width + 2) for width in widths) + "+"
 
     def row(values: list[str]) -> str:
+        """Handle row."""
         return "|" + "|".join(
             f" {value}{' ' * (widths[index] - len(remove_ansi(value)))} "
             for index, value in enumerate(values)

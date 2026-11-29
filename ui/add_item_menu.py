@@ -6,6 +6,7 @@ from ui.prompts import ask, show_error, show_header, show_success
 
 
 def validate_item_input(index: int, value: str) -> str | None:
+    """Validate item input."""
     labels = ("Item ID", "Name", "Item type")
     if index < len(labels) and not value:
         return f"{labels[index]} cannot be empty."
@@ -13,6 +14,7 @@ def validate_item_input(index: int, value: str) -> str | None:
 
 
 def collect_item() -> LibraryItem | None:
+    """Handle collect item."""
     fields = [
         ("Item ID", "Example: BK001"),
         ("Name", ""),
@@ -61,6 +63,7 @@ def collect_item() -> LibraryItem | None:
 
 
 def show_add_item_menu(library_service: LibraryService, repository: CsvRepository) -> None:
+    """Display add item menu."""
     while True:
         show_header("Add an item", "Enter the item details below.")
         print("[Enter] Add item")
@@ -81,6 +84,7 @@ def show_add_item_menu(library_service: LibraryService, repository: CsvRepositor
                 continue
             library_service.add_item(item)
             repository.save_items(library_service.get_all_items())
+        # Keep expected failures in this operation recoverable.
         except (OSError, ValueError) as error:
             show_error(str(error))
         else:

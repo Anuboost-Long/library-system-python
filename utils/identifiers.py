@@ -2,6 +2,7 @@ import re
 
 
 def normalize_identifier(label: str, prefix: str, value: str) -> str:
+    """Handle normalize identifier."""
     if not isinstance(value, str):
         raise ValueError(f"Invalid {label}")
 

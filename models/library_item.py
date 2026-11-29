@@ -3,6 +3,7 @@ from utils.identifiers import normalize_identifier
 
 
 class LibraryItem:
+    """Represent library item."""
     def __init__(
         self,
         item_id: str,
@@ -11,6 +12,7 @@ class LibraryItem:
         author: str | None = None,
         is_available: bool = True,
     ):
+        """Initialize this object."""
         self.__item_id = normalize_identifier("Item ID", "BK", item_id)
         self.name = self.validate_value("Name", name)
         self.item_type = self.validate_value("Item type", item_type)
@@ -21,10 +23,12 @@ class LibraryItem:
     def item_id(self) -> str:
         # Item IDs are used by loan records, so expose them without allowing
         # callers to change the relationship key after creation.
+        """Handle item id."""
         return self.__item_id
 
     @staticmethod
     def validate_value(label: str, value: str) -> str:
+        """Validate value."""
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{label} cannot be empty")
 
@@ -32,6 +36,7 @@ class LibraryItem:
 
     @staticmethod
     def validate_optional_value(value: str | None) -> str | None:
+        """Validate optional value."""
         if value is None:
             return None
 
@@ -42,6 +47,7 @@ class LibraryItem:
 
     @staticmethod
     def validate_availability(value: bool) -> bool:
+        """Validate availability."""
         if not isinstance(value, bool):
             raise ValueError("Availability must be a boolean")
 
@@ -50,6 +56,7 @@ class LibraryItem:
     def describe(self, selected: bool = False) -> dict[str, str]:
         # The colour gives users an immediate availability signal while the
         # text still communicates the status in terminals without ANSI colour.
+        """Handle describe."""
         if selected:
             status = f"{BLUE}Selected{RESET}"
         elif self.is_available:

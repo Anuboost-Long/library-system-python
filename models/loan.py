@@ -4,6 +4,7 @@ from utils.identifiers import normalize_identifier
 
 
 class Loan:
+    """Represent loan."""
     def __init__(
         self,
         loan_id: str,
@@ -13,6 +14,7 @@ class Loan:
         due_date: datetime,
         return_date: datetime | None = None,
     ):
+        """Initialize this object."""
         self.__loan_id = normalize_identifier("Loan ID", "LN", loan_id)
         self.__member_id = normalize_identifier("Member ID", "Tor", member_id)
         self.__item_id = normalize_identifier("Item ID", "BK", item_id)
@@ -34,18 +36,22 @@ class Loan:
     def loan_id(self) -> str:
         # Keep relationship IDs read-only so historical CSV loan records stay
         # internally consistent after a Loan has been created.
+        """Handle loan id."""
         return self.__loan_id
 
     @property
     def member_id(self) -> str:
+        """Handle member id."""
         return self.__member_id
 
     @property
     def item_id(self) -> str:
+        """Handle item id."""
         return self.__item_id
 
     @staticmethod
     def validate_date(label: str, value: datetime) -> datetime:
+        """Validate date."""
         if not isinstance(value, datetime):
             raise ValueError(f"{label} must be a timestamp")
 
@@ -53,15 +59,18 @@ class Loan:
 
     @classmethod
     def validate_optional_date(cls, value: datetime | None) -> datetime | None:
+        """Validate optional date."""
         if value is None:
             return None
 
         return cls.validate_date("Return date", value)
 
     def is_overdue(self, now: datetime | None = None) -> bool:
+        """Handle is overdue."""
         return self.return_date is None and self.due_date < (now or datetime.now())
 
     def describe(self) -> dict[str, str]:
+        """Handle describe."""
         returned = "Not returned"
 
         if self.return_date is not None:

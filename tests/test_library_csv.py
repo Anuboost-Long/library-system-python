@@ -16,6 +16,7 @@ from services.member.member_service import MemberService
 
 
 def member(member_id: str, member_type=NormalMember):
+    """Handle member."""
     return member_type(
         name="Test Member",
         dob="01/01/1990",
@@ -27,7 +28,9 @@ def member(member_id: str, member_type=NormalMember):
 
 
 class LoanServiceTests(unittest.TestCase):
+    """Represent loan service tests."""
     def setUp(self):
+        """Prepare the test fixture."""
         self.library = LibraryService()
         self.members = MemberService()
         self.members.register(member("Tor001"))
@@ -41,6 +44,7 @@ class LoanServiceTests(unittest.TestCase):
         self.loans = LoanService(self.library, self.members)
 
     def test_new_ids_do_not_overwrite_nonsequential_history(self):
+        """Verify new ids do not overwrite nonsequential history."""
         historical = Loan(
             "LN002",
             "Tor001",
@@ -58,6 +62,7 @@ class LoanServiceTests(unittest.TestCase):
         self.assertEqual(len(self.loans.get_all_loans()), 3)
 
     def test_membership_limits_and_periods(self):
+        """Verify membership limits and periods."""
         normal = member("Tor002", NormalMember)
         premium = member("Tor003", PremiumMember)
         self.assertEqual(normal.borrowing_limit(), 5)
@@ -66,6 +71,7 @@ class LoanServiceTests(unittest.TestCase):
         self.assertEqual(premium.loan_period(), 14)
 
     def test_duplicate_historical_loan_ids_are_rejected(self):
+        """Verify duplicate historical loan ids are rejected."""
         first = Loan(
             "LN001", "Tor001", "BK001", datetime(2026, 1, 1), datetime(2026, 1, 8)
         )
@@ -79,17 +85,21 @@ class LoanServiceTests(unittest.TestCase):
 
 
 class CsvPersistenceTests(unittest.TestCase):
+    """Represent csv persistence tests."""
     def setUp(self):
+        """Prepare the test fixture."""
         self.directory = Path(tempfile.mkdtemp())
         self.repository = CsvRepository(self.directory)
 
     def write_csv(self, filename, headers, rows):
+        """Handle write csv."""
         with (self.directory / filename).open("w", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=headers)
             writer.writeheader()
             writer.writerows(rows)
 
     def test_saved_register_borrow_return_reload(self):
+        """Verify saved register borrow return reload."""
         library = LibraryService()
         members = MemberService()
         loans = LoanService(library, members)
@@ -120,6 +130,7 @@ class CsvPersistenceTests(unittest.TestCase):
         self.assertIsNotNone(reloaded_loans.get_loan("LN001").return_date)
 
     def test_legacy_identifier_variants_load_as_matching_relationships(self):
+        """Verify legacy identifier variants load as matching relationships."""
         self.write_csv(
             "members.csv",
             [
@@ -189,6 +200,7 @@ class CsvPersistenceTests(unittest.TestCase):
         self.assertIsNotNone(loans.get_loan("LN-1"))
 
     def test_missing_file_is_explained(self):
+        """Verify missing file is explained."""
         with patch("services.data_loader.DATA_DIRECTORY", self.directory):
             with self.assertRaisesRegex(DataLoadError, "Required data file is missing: items.csv"):
                 load_data(
@@ -198,6 +210,7 @@ class CsvPersistenceTests(unittest.TestCase):
                 )
 
     def test_missing_headers_are_explained(self):
+        """Verify missing headers are explained."""
 
         self.write_csv("items.csv", ["item_id"], [{"item_id": "BK001"}])
         with patch("services.data_loader.DATA_DIRECTORY", self.directory):
@@ -205,6 +218,7 @@ class CsvPersistenceTests(unittest.TestCase):
                 load_data(LibraryService(), MemberService(), LoanService(LibraryService(), MemberService()))
 
     def test_malformed_row_identifies_its_file_and_row(self):
+        """Verify malformed row identifies its file and row."""
         self.write_csv(
             "items.csv",
             ["item_id", "name", "item_type", "author", "is_available"],
@@ -216,6 +230,7 @@ class CsvPersistenceTests(unittest.TestCase):
                 load_items()
 
     def test_short_row_identifies_its_file_and_row(self):
+        """Verify short row identifies its file and row."""
         (self.directory / "items.csv").write_text(
             "item_id,name,item_type,author,is_available\nBK001,One\n",
             encoding="utf-8",
@@ -226,6 +241,7 @@ class CsvPersistenceTests(unittest.TestCase):
                 load_items()
 
     def test_invalid_utf8_identifies_the_file(self):
+        """Verify invalid utf8 identifies the file."""
         (self.directory / "items.csv").write_bytes(b"item_id,name\n\xff")
 
         with patch("services.data_loader.DATA_DIRECTORY", self.directory):
@@ -233,6 +249,7 @@ class CsvPersistenceTests(unittest.TestCase):
                 load_items()
 
     def test_missing_loan_reference_identifies_its_row(self):
+        """Verify missing loan reference identifies its row."""
         self.repository.save_members([member("Tor001")])
         self.repository.save_items([LibraryItem("BK001", "One", "Book")])
         self.write_csv(

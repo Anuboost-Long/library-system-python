@@ -3,12 +3,15 @@ from utils.identifiers import normalize_identifier
 
 
 class LibraryService:
+    """Represent library service."""
     ITEM_TYPES = ("Book", "Magazine", "DVD")
 
     def __init__(self):
+        """Initialize this object."""
         self.__items: dict[str, LibraryItem] = {}
 
     def add_item(self, item: LibraryItem) -> None:
+        """Handle add item."""
         self.add_items([item])
 
     def add_items(self, items: list[LibraryItem]) -> None:
@@ -25,12 +28,15 @@ class LibraryService:
         self.__items.update({item.item_id: item for item in items})
 
     def get_item(self, item_id: str) -> LibraryItem | None:
+        """Return item."""
         try:
             return self.__items.get(normalize_identifier("Item ID", "BK", item_id))
+        # Keep expected failures in this operation recoverable.
         except ValueError:
             return None
 
     def get_all_items(self) -> list[LibraryItem]:
+        """Return all items."""
         return list(self.__items.values())
 
     def filter_items(

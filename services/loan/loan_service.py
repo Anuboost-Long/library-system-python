@@ -9,9 +9,11 @@ from utils.identifiers import normalize_identifier
 
 
 class LoanService:
+    """Represent loan service."""
     def __init__(
         self, library_service: LibraryService, member_service: MemberService
     ) -> None:
+        """Initialize this object."""
         self.__library_service = library_service
         self.__member_service = member_service
         self.__loans: dict[str, Loan] = {}
@@ -22,6 +24,7 @@ class LoanService:
         item: LibraryItem | str,
         borrowed_at: datetime | None = None,
     ) -> Loan:
+        """Handle create loan."""
         return self.create_loans(member, [item], borrowed_at)[0]
 
     def create_loans(
@@ -30,6 +33,7 @@ class LoanService:
         items: list[LibraryItem | str],
         borrowed_at: datetime | None = None,
     ) -> list[Loan]:
+        """Handle create loans."""
         library_member = self.resolve_member(member)
         library_items = [self.resolve_item(item) for item in items]
 
@@ -76,6 +80,7 @@ class LoanService:
         return loans
 
     def next_loan_id(self) -> str:
+        """Handle next loan id."""
         number = 1
 
         # Search from the first gap rather than using the number of loans, as
@@ -86,15 +91,19 @@ class LoanService:
         return f"LN{number:03}"
 
     def get_loan(self, loan_id: str) -> Loan | None:
+        """Return loan."""
         try:
             return self.__loans.get(normalize_identifier("Loan ID", "LN", loan_id))
+        # Keep expected failures in this operation recoverable.
         except ValueError:
             return None
 
     def get_all_loans(self) -> list[Loan]:
+        """Return all loans."""
         return list(self.__loans.values())
 
     def add_loans(self, loans: list[Loan]) -> None:
+        """Handle add loans."""
         loan_ids = [loan.loan_id for loan in loans]
 
         if len(loan_ids) != len(set(loan_ids)) or any(
@@ -127,12 +136,14 @@ class LoanService:
     def get_active_loans(
         self, member_id: str | None = None, item_id: str | None = None
     ) -> list[Loan]:
+        """Return active loans."""
         try:
             if member_id is not None:
                 member_id = normalize_identifier("Member ID", "Tor", member_id)
 
             if item_id is not None:
                 item_id = normalize_identifier("Item ID", "BK", item_id)
+        # Keep expected failures in this operation recoverable.
         except ValueError:
             return []
 
@@ -145,9 +156,11 @@ class LoanService:
         ]
 
     def get_overdue_loans(self) -> list[Loan]:
+        """Return overdue loans."""
         return [loan for loan in self.get_active_loans() if loan.is_overdue()]
 
     def get_loans_for_member(self, member: LibraryMember | str) -> list[Loan]:
+        """Return loans for member."""
         library_member = self.resolve_member(member)
         return [
             loan
@@ -156,6 +169,7 @@ class LoanService:
         ]
 
     def available_item_slots(self, member: LibraryMember | str) -> int:
+        """Handle available item slots."""
         library_member = self.resolve_member(member)
         active_loans = sum(
             loan.member_id == library_member.member_id and loan.return_date is None
@@ -164,9 +178,11 @@ class LoanService:
         return library_member.borrowing_limit() - active_loans
 
     def return_loan(self, loan: Loan | str) -> Loan:
+        """Handle return loan."""
         return self.return_loans([loan])[0]
 
     def return_loans(self, loans: list[Loan | str]) -> list[Loan]:
+        """Handle return loans."""
         library_loans = [self.resolve_loan(loan) for loan in loans]
 
         if not library_loans:
@@ -192,6 +208,7 @@ class LoanService:
         return library_loans
 
     def resolve_loan(self, loan: Loan | str) -> Loan:
+        """Handle resolve loan."""
         if isinstance(loan, Loan):
             loan = loan.loan_id
 
@@ -203,6 +220,7 @@ class LoanService:
         raise ValueError("Loan not found")
 
     def resolve_member(self, member: LibraryMember | str) -> LibraryMember:
+        """Handle resolve member."""
         if isinstance(member, LibraryMember):
             member = member.member_id
 
@@ -214,6 +232,7 @@ class LoanService:
         raise ValueError("Member not found")
 
     def resolve_item(self, item: LibraryItem | str) -> LibraryItem:
+        """Handle resolve item."""
         if isinstance(item, LibraryItem):
             item = item.item_id
 

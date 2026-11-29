@@ -10,6 +10,7 @@ from services.member.member_service import MemberService
 
 
 def create_member(member_id: str, member_type=NormalMember):
+    """Handle create member."""
     return member_type(
         name="Test Member",
         dob="01/01/1990",
@@ -21,7 +22,9 @@ def create_member(member_id: str, member_type=NormalMember):
 
 
 class ServiceTests(unittest.TestCase):
+    """Represent service tests."""
     def setUp(self):
+        """Prepare the test fixture."""
         self.library = LibraryService()
         self.members = MemberService()
         self.normal_member = create_member("Tor001")
@@ -37,6 +40,7 @@ class ServiceTests(unittest.TestCase):
         self.loans = LoanService(self.library, self.members)
 
     def test_borrow_sets_availability_and_normal_member_due_date(self):
+        """Verify borrow sets availability and normal member due date."""
         borrowed_at = datetime(2026, 4, 1, 9, 30)
 
         loan = self.loans.create_loan("Tor001", "BK001", borrowed_at)
@@ -46,6 +50,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.loans.available_item_slots("Tor001"), 4)
 
     def test_premium_member_has_fourteen_day_loan(self):
+        """Verify premium member has fourteen day loan."""
         borrowed_at = datetime(2026, 4, 1, 9, 30)
 
         loan = self.loans.create_loan("Tor002", "BK001", borrowed_at)
@@ -53,6 +58,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(loan.due_date, borrowed_at + timedelta(days=14))
 
     def test_cannot_borrow_an_active_or_duplicate_item(self):
+        """Verify cannot borrow an active or duplicate item."""
         self.loans.create_loan("Tor001", "BK001", datetime(2026, 4, 1))
 
         with self.assertRaisesRegex(ValueError, "Item is not available"):
@@ -62,6 +68,7 @@ class ServiceTests(unittest.TestCase):
             self.loans.create_loans("Tor002", ["BK002", "BK002"])
 
     def test_return_makes_item_available_and_rejects_second_return(self):
+        """Verify return makes item available and rejects second return."""
         loan = self.loans.create_loan("Tor001", "BK001", datetime(2026, 4, 1))
 
         returned_loan = self.loans.return_loan(loan)
@@ -72,6 +79,7 @@ class ServiceTests(unittest.TestCase):
             self.loans.return_loan(loan)
 
     def test_historical_duplicate_active_item_is_rejected(self):
+        """Verify historical duplicate active item is rejected."""
         first = Loan(
             "LN001", "Tor001", "BK001", datetime(2026, 1, 1), datetime(2026, 1, 8)
         )
@@ -84,6 +92,7 @@ class ServiceTests(unittest.TestCase):
             self.loans.add_loans([duplicate])
 
     def test_duplicate_member_and_item_ids_are_rejected(self):
+        """Verify duplicate member and item ids are rejected."""
         with self.assertRaisesRegex(ValueError, "Member already exists"):
             self.members.register(create_member("Tor001"))
 
@@ -91,6 +100,7 @@ class ServiceTests(unittest.TestCase):
             self.library.add_item(LibraryItem("BK001", "Duplicate", "Book"))
 
     def test_identifier_variants_use_one_canonical_id(self):
+        """Verify identifier variants use one canonical id."""
         member = create_member("Tor-00001")
         item = LibraryItem("BK-01", "Variant", "Book")
         loan = Loan(
@@ -121,6 +131,7 @@ class ServiceTests(unittest.TestCase):
             self.members.register(member)
 
     def test_loan_ids_continue_after_999(self):
+        """Verify loan ids continue after 999."""
         self.loans.add_loans(
             [
                 Loan(
@@ -153,12 +164,14 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.loans.next_loan_id(), "LN1000")
 
     def test_filter_items_by_type_ignores_case(self):
+        """Verify filter items by type ignores case."""
         self.assertEqual(
             [item.item_id for item in self.library.filter_items(item_type="bOoK")],
             ["BK001", "BK002"],
         )
 
     def test_filter_items_by_keyword_matches_title_and_author(self):
+        """Verify filter items by keyword matches title and author."""
         self.library.add_item(
             LibraryItem("BK004", "The Hobbit", "Book", "J.R.R. Tolkien")
         )
@@ -173,6 +186,7 @@ class ServiceTests(unittest.TestCase):
         )
 
     def test_get_loans_for_member_includes_active_and_returned_loans(self):
+        """Verify get loans for member includes active and returned loans."""
         returned_loan = self.loans.create_loan("Tor001", "BK001", datetime(2026, 1, 1))
         self.loans.return_loan(returned_loan)
         active_loan = self.loans.create_loan("Tor001", "BK002", datetime(2026, 1, 2))
@@ -183,5 +197,6 @@ class ServiceTests(unittest.TestCase):
         )
 
     def test_get_loans_for_unknown_member_raises_an_error(self):
+        """Verify get loans for unknown member raises an error."""
         with self.assertRaisesRegex(ValueError, "Member not found"):
             self.loans.get_loans_for_member("Tor999")
